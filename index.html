@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>2027春季赛大名单属性图</title>
+<style>
+  :root{
+    color-scheme:light dark;
+    --bg:#fbfaf7; --surface:#ffffff; --surface-alt:#f3f1ea;
+    --text:#1c1c22; --dim:#7c7c88; --border:#e7e3d8;
+    --accent:#2f4b9f; --on-accent:#ffffff;
+    --check:#0e8a44; --cross:#d92d3a; --cross-bg:#fde7e9;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#141318; --surface:#1e1d24; --surface-alt:#26252e;
+      --text:#f2f1ec; --dim:#a3a2ae; --border:#33323d;
+      --accent:#8fa8e8; --on-accent:#141318;
+      --check:#4ade80; --cross:#fb7185; --cross-bg:#3a1a20;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none;padding:0}
+  button,input,select,[role="button"]{min-height:2rem}
+  .wrap{max-width:56rem;margin:0 auto;padding:0 1rem}
+
+  header.top{
+    position:sticky;top:0;z-index:10;
+    border-bottom:1px solid var(--border);
+    background:color-mix(in srgb,var(--bg) 95%,transparent);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    padding-top:env(safe-area-inset-top,0px);
+  }
+  .head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:.75rem;padding-top:.75rem}
+  h1{font-size:1.25rem;line-height:1.25;margin:0;font-weight:700}
+  .subtitle{margin:.125rem 0 0;font-size:.75rem;color:var(--dim)}
+  .totals{flex-shrink:0;text-align:right;font-size:.875rem;font-weight:600}
+  .totals .ck{color:var(--check)} .totals .cr{color:var(--cross)}
+  .totals .sep{margin:0 .375rem;color:var(--dim)}
+  .totals .marked{margin-top:.125rem;font-size:.75rem;font-weight:500;color:var(--dim)}
+  .tabs{display:flex;gap:.5rem;margin-top:.75rem}
+  .tab{flex:1;min-height:2.75rem;border-radius:999px;padding:0 .375rem;font-size:.875rem;font-weight:600;background:var(--surface-alt);color:var(--dim);white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--text);color:var(--bg)}
+  .tab .n{margin-left:.375rem;font-size:.75rem;font-weight:500;opacity:.8}
+  .search{margin-top:.625rem;width:100%;min-height:2.75rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:0 1rem;font-size:.875rem;outline:none}
+  .search::placeholder{color:var(--dim)}
+  .search:focus{border-color:var(--accent)}
+  .actions{display:flex;gap:.5rem;margin-top:.625rem}
+  .btn{flex:1;min-height:2.75rem;border-radius:999px;padding:0 1rem;font-size:.875rem;font-weight:600;background:var(--surface-alt);color:var(--text)}
+  .btn.primary{background:var(--accent);color:var(--on-accent)}
+  .filters{display:flex;flex-wrap:wrap;gap:.375rem;margin:.625rem 0 .75rem;align-items:center}
+  .chip{min-height:2.25rem;border-radius:999px;padding:0 .75rem;font-size:.75rem;font-weight:500;color:var(--dim)}
+  .chip[aria-pressed="true"]{background:var(--surface-alt);color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+  .chip.static{display:flex;align-items:center;background:var(--surface-alt);color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+
+  main{padding-bottom:2.5rem}
+  .notice{margin-top:.75rem;border-radius:.75rem;background:var(--surface-alt);padding:.625rem 1rem;font-size:.875rem}
+  .legend{margin-top:1rem}
+  .legend-head{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+  .legend-head h2{font-size:.875rem;font-weight:700;margin:0}
+  .legend-head span{font-size:.75rem;color:var(--dim)}
+  .legend-items{margin-top:.5rem;display:flex;flex-wrap:wrap;gap:.375rem}
+  .legend-item{display:flex;min-height:2.25rem;align-items:center;gap:.375rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:.25rem .625rem .25rem .375rem;font-size:.75rem;font-weight:500}
+  .legend-item[aria-pressed="true"]{box-shadow:0 0 0 2px var(--text)}
+  .swatch{display:flex;height:1.25rem;width:2rem;align-items:center;justify-content:center;border-radius:.375rem;font-size:11px;font-weight:700}
+  .legend-item .cnt{color:var(--dim)}
+
+  .table{margin-top:1rem;overflow:hidden;border-radius:1rem;border:1px solid var(--border);background:var(--surface)}
+  .thead,.trow{display:grid;grid-template-columns:78px 1fr 64px;align-items:center;gap:.5rem;padding-left:.75rem;padding-right:.75rem}
+  .thead{border-bottom:1px solid var(--border);padding-top:.625rem;padding-bottom:.625rem;font-size:.75rem;font-weight:700;color:var(--dim)}
+  .thead .c{text-align:center}
+  .trow{padding-top:.75rem;padding-bottom:.75rem}
+  .trow + .trow{border-top:1px solid var(--border)}
+  .team-name{font-size:13px;font-weight:700;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+  .league-tag{display:inline-block;margin-top:.25rem;border-radius:999px;background:var(--surface-alt);padding:.125rem .375rem;font-size:10px;font-weight:500;color:var(--dim)}
+  .team-marked{margin-top:.125rem;font-size:11px;color:var(--dim)}
+  .players{display:flex;flex-wrap:wrap;gap:.375rem;min-width:0}
+  .coach-cell{display:flex;justify-content:center;min-width:0}
+  .capsule{display:flex;min-height:2.5rem;max-width:100%;align-items:center;justify-content:center;gap:.25rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:0 .75rem;font-size:.875rem;font-weight:500}
+  .capsule.compact{padding:0 .5rem;font-size:13px}
+  .capsule .sym{font-size:13px;font-weight:700}
+  .capsule .nm{overflow-wrap:anywhere;line-height:1.25}
+  .empty{padding:4rem 0;text-align:center;font-size:.875rem;color:var(--dim)}
+
+  footer{margin-top:2rem;border-top:1px solid var(--border);padding-top:1rem;font-size:.75rem;line-height:1.7;color:var(--dim)}
+  footer p{margin:0}
+  footer p + p{margin-top:.25rem}
+  .foot-actions{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+  .btn.auto{flex:none}
+  .link-btn{min-height:2.5rem;border-radius:999px;padding:0 .75rem;font-size:.875rem;font-weight:500;color:var(--dim);text-decoration:underline;text-underline-offset:4px}
+  .confirm-text{font-size:.875rem;color:var(--text)}
+  .btn.danger{background:var(--cross);color:#fff}
+  .btn:disabled{opacity:.5}
+
+  .overlay{position:fixed;inset:0;z-index:20}
+  .overlay .scrim{position:absolute;inset:0;background:rgba(0,0,0,.35);width:100%;height:100%}
+  .sheet{
+    position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:42rem;
+    border-radius:1.5rem 1.5rem 0 0;background:var(--surface);padding:1rem 1rem 0;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    box-shadow:0 -8px 32px rgba(0,0,0,.18);
+  }
+  .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem}
+  .sheet-head h2{font-size:1.125rem;font-weight:700;margin:0}
+  .sheet-head h2 .meta{margin-left:.5rem;font-size:.875rem;font-weight:500;color:var(--dim)}
+  .sheet-head .hint{margin:.125rem 0 0;font-size:.75rem;color:var(--dim)}
+  .close-btn{min-height:2.5rem;flex-shrink:0;border-radius:999px;background:var(--surface-alt);padding:0 1rem;font-size:.875rem;font-weight:500}
+  .picker-grid{margin-top:1rem;display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;padding-bottom:1rem}
+  .pick{display:flex;min-height:3rem;align-items:center;justify-content:center;gap:.375rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:0 .5rem;font-size:.875rem;font-weight:600}
+  .pick[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--text)}
+  .pick .dim{color:var(--dim)}
+
+  .img-overlay{position:fixed;inset:0;z-index:20;overflow-y:auto;background:rgba(0,0,0,.45)}
+  .img-card{
+    margin:1rem auto;width:calc(100% - 2rem);max-width:48rem;border-radius:1.5rem;background:var(--surface);
+    padding:1rem;padding-bottom:max(1rem,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    box-shadow:0 12px 40px rgba(0,0,0,.25);
+  }
+  .scope-row{display:flex;gap:.5rem;margin-top:1rem}
+  .scope{flex:1;min-height:2.75rem;border-radius:999px;padding:0 .75rem;font-size:.875rem;font-weight:600;background:var(--surface-alt);color:var(--dim)}
+  .scope[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+  .gen-btn{margin-top:.75rem;width:100%;min-height:3rem;border-radius:999px;background:var(--accent);color:var(--on-accent);padding:0 1rem;font-size:1rem;font-weight:600}
+  .gen-btn:disabled{opacity:.5}
+  .err{margin-top:.75rem;border-radius:.75rem;background:var(--cross-bg);padding:.625rem 1rem;font-size:.875rem;color:var(--cross)}
+  figure.gen{margin:1.25rem 0 0}
+  figure.gen img{width:100%;border-radius:.75rem;border:1px solid var(--border);display:block}
+  figure.gen figcaption{margin-top:.5rem;font-size:.75rem;color:var(--dim)}
+  .gen-actions{margin-top:.625rem;display:flex;gap:.5rem}
+  .gen-actions a,.gen-actions button{flex:1;display:flex;min-height:2.75rem;align-items:center;justify-content:center;border-radius:999px;padding:0 1rem;font-size:.875rem;font-weight:600;text-decoration:none}
+  .gen-actions a{background:var(--text);color:var(--bg)}
+  .gen-actions button{background:var(--surface-alt);color:var(--text)}
+
+  @media (min-width:640px){
+    .thead,.trow{grid-template-columns:170px 1fr 120px;padding-left:1.25rem;padding-right:1.25rem}
+    .thead{font-size:.875rem}
+    .team-name{font-size:1rem}
+    .capsule{padding:0 .875rem;font-size:15px}
+    .capsule.compact{padding:0 .875rem;font-size:15px}
+    .picker-grid{grid-template-columns:repeat(4,1fr)}
+    .img-card{margin:2rem auto;padding:1.25rem}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="head-row">
+      <div>
+        <h1>2027春季赛大名单</h1>
+        <p class="subtitle">点名字选标记颜色（主担 / 副担 / 好感…），自动保存</p>
+      </div>
+      <div class="totals" id="totals" aria-label="标记统计"></div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="联赛切换" id="tabs"></div>
+    <input class="search" id="search" type="search" aria-label="搜索人名或俱乐部" placeholder="搜人名 / 俱乐部（两个联赛一起搜）" />
+    <div class="actions">
+      <button type="button" class="btn primary" id="open-image">生成横版图片</button>
+      <button type="button" class="btn" id="copy-text">复制文字版</button>
+    </div>
+    <div class="filters" id="filters" aria-label="按标记筛选"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <section class="legend" aria-label="色卡图例">
+    <div class="legend-head">
+      <h2>色卡图例</h2>
+      <span id="legend-scope"></span>
+    </div>
+    <div class="legend-items" id="legend-items"></div>
+  </section>
+
+  <div id="table-host"></div>
+
+  <footer>
+    <p>KPL 18队与 K甲 11队均为 2027春季赛官方大名单，只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。</p>
+    <p>标记保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片是横版属性图。</p>
+    <div class="foot-actions" id="foot-actions"></div>
+  </footer>
+</main>
+
+<div id="picker-host"></div>
+<div id="image-host"></div>
+
+<script>
+"use strict";
+/* 2027春季赛大名单快照：KPL 18队 + K甲 11队，只含主教练与选手，按位置分组。
+   完全独立的单文件页面：数据、样式、脚本全部内嵌，不联网也能用；
+   标记保存在访问者自己浏览器的 localStorage 里。 */
+var LANE_POSITIONS = ["对抗路", "打野", "中路", "发育路", "游走"];
+var LEAGUE_LABEL = { kpl: "KPL", kjia: "K甲" };
+
+var TEAMS = [
+  { league:"kpl", name:"成都AG超玩会", coach:"Bao", lanes:[["小落","北诗"],["染详"],["长生","七"],["一诺","小麦"],["大帅","白清","救赎"]] },
+  { league:"kpl", name:"佛山DRG.TCG", coach:"择", lanes:[["花缘"],["小小阳"],["柚子","九尾"],["梦岚","北觅"],["呆呆","数字","源"]] },
+  { league:"kpl", name:"深圳DYG", coach:"点点", lanes:[["小乐"],["钟意","小轩"],["向鱼","一曲"],["钎城"],["久酷","落空"]] },
+  { league:"kpl", name:"上海EDG.M", coach:"Awoke", lanes:[["流星"],["夏凌","百炼"],["花卷","月秋","橙果"],["风箫"],["小碎","涛"]] },
+  { league:"kpl", name:"武汉eStarPro", coach:"无铭", lanes:[["浅风","海棠"],["青剑","余忆"],["果冻"],["亮宇"],["Ming","恋寻"]] },
+  { league:"kpl", name:"南通Hero久竞", coach:"凤君", lanes:[["坦然","晨沉"],["落尘","小楼"],["玖熙","清弦"],["妖刀"],["紫渊","扩恬"]] },
+  { league:"kpl", name:"北京JDG", coach:"行天", lanes:[["光明"],["无双"],["清融"],["小寒","零栩"],["无畏","小A"]] },
+  { league:"kpl", name:"KSG", coach:"子旗", lanes:[["无言"],["句号","雨溪"],["流浪","开水"],["小屿","月月"],["一笙"]] },
+  { league:"kpl", name:"重庆狼队", coach:"花楼", lanes:[["清清","Fly","归期","绝境"],["皖皖","书源"],["紫幻","昊昊"],["道崽"],["信"]] },
+  { league:"kpl", name:"杭州LGD.NBW", coach:"漠然", lanes:[["雨晨","花花"],["断雨","米苏"],["小名"],["小久","小涵"],["小崽","赤辰","心决"]] },
+  { league:"kpl", name:"上海RNG.M", coach:"孙梦", lanes:[["樱花"],["航航"],["星潼","挽梦","小优"],["极光","奕雨"],["晚星"]] },
+  { league:"kpl", name:"济南RW侠", coach:"Cat", lanes:[["安澜","牛牛"],["今屿"],["挽墨"],["小俞","绝意","佩恩"],["烈峰峰","梦溪"]] },
+  { league:"kpl", name:"长沙TES.A", coach:"洪洗象", lanes:[["无幻"],["安凉","深巅"],["筱雨"],["小小飞"],["帆帆","星河"]] },
+  { league:"kpl", name:"广州TTG", coach:"Kear", lanes:[["萝卜","剑樱"],["小胖"],["鹤辞"],["小雪","润润"],["涵"]] },
+  { league:"kpl", name:"北京WB", coach:"林", lanes:[["梓墨"],["暖阳"],["听悦"],["昭珏","星尘"],["玖欣","阿豆"]] },
+  { league:"kpl", name:"西安WE", coach:"晨羽", lanes:[["文涛","千云"],["秋月","子意","景云"],["明崽"],["蓝桉"],["九幽"]] },
+  { league:"kpl", name:"桐乡情久", coach:"刘多鱼", lanes:[["小泽","无玄","恒心"],["佳心"],["景诗"],["陌冷"],["四宝","白衣","楠枫"]] },
+  { league:"kpl", name:"常山UUG", coach:"Glucose", lanes:[["阿蛋","小辞"],["凌瑞"],["软软"],["凌云","风寻"],["忆安"]] },
+  { league:"kjia", name:"深圳宝安BYG", coach:"Vv", lanes:[["小困"],["方羽"],["临岚","木槿"],["新宇"],["夕愈","英杰"]] },
+  { league:"kjia", name:"DMG", coach:"惜言", lanes:[["星酱"],["失眠","云渊"],["无劫"],["铎铎","蛋羹","雪弥"],["笙箫","小七"]] },
+  { league:"kjia", name:"无锡GDG", coach:"七月", lanes:[["浅陈"],["回时"],["小芊"],["双子","梧桐"],["曲琦","森川"]] },
+  { league:"kjia", name:"美团iG", coach:"子阳", lanes:[["星痕","永恒"],["渡影","小财"],["潮汐","星月"],["暴龙"],["心安"]] },
+  { league:"kjia", name:"JAG", coach:"战神健", lanes:[["萌皓","雨寂"],["丞丞"],["青奕","轻舟"],["小叶"],["孤柚柚"]] },
+  { league:"kjia", name:"广州白云LTG", coach:"一门", lanes:[["红尘","辞阙"],["飞龙","晋鱼"],["小十"],["小森"],["叶凡"]] },
+  { league:"kjia", name:"SYG", coach:"尘夏", lanes:[["幻想","渚汐"],["秋屿"],["沉淡","小凡"],["小伶"],["三岁","天源"]] },
+  { league:"kjia", name:"九江TKL", coach:"大河", lanes:[["橙子"],["落磊"],["旭旭","序言"],["王记"],["海涅","佳瑞"]] },
+  { league:"kjia", name:"石家庄WLT", coach:"白客", lanes:[["小朱","月弦"],["小嘉"],["梦宝"],["鸣鸣"],["清叶","小念"]] },
+  { league:"kjia", name:"东莞Wz", coach:"然然", lanes:[["小度"],["小团"],["溪悦","羽羽","泽曦"],["尝试","椒椒"],["绝心"]] },
+  { league:"kjia", name:"临沂兰山XLY", coach:"缘惜", lanes:[["弘毅"],["澜崽","幸运"],["沉欢","小果汁"],["萌元"],["糯米","小付"]] }
+];
+
+function personKey(league, team, position, name) {
+  return league + "|" + team + "|" + position + "|" + name;
+}
+
+var PEOPLE = [];
+TEAMS.forEach(function (team) {
+  PEOPLE.push({ key: personKey(team.league, team.name, "教练", team.coach), league: team.league, team: team.name, position: "教练", name: team.coach });
+  team.lanes.forEach(function (names, i) {
+    var position = LANE_POSITIONS[i];
+    names.forEach(function (name) {
+      PEOPLE.push({ key: personKey(team.league, team.name, position, name), league: team.league, team: team.name, position: position, name: name });
+    });
+  });
+});
+
+/* 颜色沿用第一版：✓绿、✕红；属性9色按属性图图例，友担不用粉色、改杏色。 */
+var MARK_DEFS = [
+  { state:"check",    label:"打勾",       bg:"#e2f5e8", fg:"#0e8a44", border:"#8fd6ab", symbol:"✓" },
+  { state:"cross",    label:"打叉 / 🈚",  bg:"#fde7e9", fg:"#d92d3a", border:"#f3a7ae", symbol:"✕" },
+  { state:"zhudan",   label:"主担",       bg:"#c62f3b", fg:"#ffffff", border:"#c62f3b" },
+  { state:"fudan",    label:"副担",       bg:"#e07b24", fg:"#ffffff", border:"#e07b24" },
+  { state:"haogan",   label:"好感",       bg:"#f7d94c", fg:"#5c4a00", border:"#e8c832" },
+  { state:"aiguo",    label:"爱过",       bg:"#a8d8f0", fg:"#14506e", border:"#84c3e4" },
+  { state:"youdan",   label:"友担",       bg:"#f2cf9e", fg:"#7c4d10", border:"#e3b978" },
+  { state:"yanfen",   label:"厌粉",       bg:"#c3aef0", fg:"#3d2a6e", border:"#a98fe0" },
+  { state:"leiqu",    label:"雷区",       bg:"#4a5568", fg:"#ffffff", border:"#4a5568" },
+  { state:"cailezui", label:"菜了嘴",     bg:"#2e7d6b", fg:"#ffffff", border:"#2e7d6b" },
+  { state:"weilei",   label:"微雷",       bg:"#bfe3c0", fg:"#1e5c2e", border:"#97cf9b" }
+];
+var MARK_BY_STATE = {};
+MARK_DEFS.forEach(function (def) { MARK_BY_STATE[def.state] = def; });
+function markLabel(state) {
+  if (!state) return "未标记";
+  var def = MARK_BY_STATE[state];
+  return def ? def.label : "未标记";
+}
+
+/* 初始预置的 13 个✕（🈚），首次打开时写入；之后以访问者自己的标记为准，
+   点「清空全部标记」即可全部清掉、填自己的。 */
+var INITIAL_CROSSES = [
+  personKey("kjia", "美团iG", "教练", "子阳"),
+  personKey("kjia", "美团iG", "对抗路", "星痕"),
+  personKey("kjia", "美团iG", "打野", "小财"),
+  personKey("kjia", "深圳宝安BYG", "对抗路", "小困"),
+  personKey("kjia", "东莞Wz", "打野", "小团"),
+  personKey("kjia", "东莞Wz", "对抗路", "小度"),
+  personKey("kjia", "东莞Wz", "游走", "绝心"),
+  personKey("kjia", "石家庄WLT", "游走", "小念"),
+  personKey("kjia", "石家庄WLT", "发育路", "鸣鸣"),
+  personKey("kjia", "JAG", "游走", "孤柚柚"),
+  personKey("kjia", "DMG", "游走", "小七"),
+  personKey("kjia", "九江TKL", "发育路", "王记"),
+  personKey("kjia", "SYG", "打野", "秋屿")
+];
+
+var STORAGE_KEY = "roster-2027-spring-marks-v1";
+function loadMarks() {
+  try {
+    var raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.seeded && parsed.marks && typeof parsed.marks === "object") {
+        var clean = {};
+        Object.keys(parsed.marks).forEach(function (key) {
+          if (MARK_BY_STATE[parsed.marks[key]]) clean[key] = parsed.marks[key];
+        });
+        return clean;
+      }
+    }
+  } catch (e) { /* 隐私模式等读不到时用初始标记 */ }
+  var seeded = {};
+  INITIAL_CROSSES.forEach(function (key) { seeded[key] = "cross"; });
+  saveMarks(seeded);
+  return seeded;
+}
+function saveMarks(marks) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ seeded: true, marks: marks }));
+  } catch (e) { /* 存不下时本次打开内仍然可用 */ }
+}
+</script>
+<script>
+"use strict";
+var state = {
+  tab: "kpl",          /* kpl | kjia | all */
+  filter: "all",       /* all | marked | none | 某个标记 state */
+  query: "",
+  notice: "",
+  confirmClear: false,
+  selected: null,      /* 正在选色的人 */
+  marks: loadMarks()
+};
+
+function el(tag, className, text) {
+  var node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+function searching() { return state.query.trim().length > 0; }
+function scopeLeague() { return searching() ? "all" : state.tab; }
+
+function computeCounts() {
+  var byLeague = {
+    kpl: { check: 0, cross: 0, marked: 0 },
+    kjia: { check: 0, cross: 0, marked: 0 }
+  };
+  var byState = {};
+  var scope = scopeLeague();
+  PEOPLE.forEach(function (person) {
+    var mark = state.marks[person.key];
+    if (!mark) return;
+    byLeague[person.league].marked += 1;
+    if (mark === "check") byLeague[person.league].check += 1;
+    if (mark === "cross") byLeague[person.league].cross += 1;
+    if (scope === "all" || person.league === scope) {
+      byState[mark] = (byState[mark] || 0) + 1;
+    }
+  });
+  return { byLeague: byLeague, byState: byState };
+}
+
+function visibleTeams() {
+  var q = state.query.trim().toLowerCase();
+  var isSearching = searching();
+  var result = [];
+  TEAMS.forEach(function (team) {
+    if (!isSearching && state.tab !== "all" && team.league !== state.tab) return;
+    var teamMatches = isSearching && team.name.toLowerCase().indexOf(q) !== -1;
+    function personVisible(position, name) {
+      var mark = state.marks[personKey(team.league, team.name, position, name)];
+      if (state.filter === "marked" && !mark) return false;
+      if (state.filter === "none" && mark) return false;
+      if (state.filter !== "all" && state.filter !== "marked" && state.filter !== "none" && mark !== state.filter) return false;
+      if (isSearching && !teamMatches && name.toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    }
+    var coachVisible = personVisible("教练", team.coach);
+    var players = [];
+    team.lanes.forEach(function (names, i) {
+      var position = LANE_POSITIONS[i];
+      names.forEach(function (name) {
+        if (personVisible(position, name)) players.push({ position: position, name: name });
+      });
+    });
+    if (coachVisible || players.length > 0) {
+      result.push({ team: team, coachVisible: coachVisible, players: players });
+    }
+  });
+  return result;
+}
+
+function capsule(team, position, name, compact) {
+  var key = personKey(team.league, team.name, position, name);
+  var mark = state.marks[key];
+  var def = mark ? MARK_BY_STATE[mark] : null;
+  var btn = el("button", "capsule" + (compact ? " compact" : ""));
+  btn.type = "button";
+  btn.setAttribute("aria-label", team.name + position + name + "，" + markLabel(mark) + "，点开选标记颜色");
+  if (def) {
+    btn.style.backgroundColor = def.bg;
+    btn.style.color = def.fg;
+    btn.style.borderColor = def.border;
+    if (def.symbol) btn.appendChild(el("span", "sym", def.symbol));
+  }
+  btn.appendChild(el("span", "nm", name));
+  btn.addEventListener("click", function () {
+    state.selected = { key: key, league: team.league, team: team.name, position: position, name: name };
+    renderPicker();
+  });
+  return btn;
+}
+
+function render() {
+  var counts = computeCounts();
+  var totalCheck = counts.byLeague.kpl.check + counts.byLeague.kjia.check;
+  var totalCross = counts.byLeague.kpl.cross + counts.byLeague.kjia.cross;
+  var totalMarked = counts.byLeague.kpl.marked + counts.byLeague.kjia.marked;
+  var isSearching = searching();
+
+  /* 顶部统计 */
+  var totals = document.getElementById("totals");
+  totals.setAttribute("aria-label", "已标记 " + totalMarked + " 人，已打勾 " + totalCheck + " 人，已打叉 " + totalCross + " 人");
+  totals.textContent = "";
+  totals.appendChild(el("span", "ck", "✓ " + totalCheck));
+  totals.appendChild(el("span", "sep", "·"));
+  totals.appendChild(el("span", "cr", "✕ " + totalCross));
+  totals.appendChild(el("div", "marked", "已标记 " + totalMarked + " 人"));
+
+  /* 联赛切换 */
+  var tabs = document.getElementById("tabs");
+  tabs.textContent = "";
+  [
+    { id: "kpl", label: "KPL · 18队" },
+    { id: "kjia", label: "K甲 · 11队" },
+    { id: "all", label: "全部" }
+  ].forEach(function (item) {
+    var btn = el("button", "tab", item.label);
+    btn.type = "button";
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(state.tab === item.id && !isSearching));
+    if (item.id !== "all") btn.appendChild(el("span", "n", "已标" + counts.byLeague[item.id].marked));
+    btn.addEventListener("click", function () { state.tab = item.id; render(); });
+    tabs.appendChild(btn);
+  });
+
+  /* 筛选 */
+  var filters = document.getElementById("filters");
+  filters.textContent = "";
+  [
+    { id: "all", label: "全部" },
+    { id: "marked", label: "已标记 " + totalMarked },
+    { id: "none", label: "未标记" }
+  ].forEach(function (item) {
+    var btn = el("button", "chip", item.label);
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(state.filter === item.id));
+    btn.addEventListener("click", function () { state.filter = item.id; render(); });
+    filters.appendChild(btn);
+  });
+  if (state.filter !== "all" && state.filter !== "marked" && state.filter !== "none") {
+    filters.appendChild(el("span", "chip static", "只看：" + markLabel(state.filter)));
+  }
+
+  /* 提示 */
+  var notice = document.getElementById("notice");
+  notice.hidden = !state.notice;
+  notice.textContent = state.notice;
+
+  /* 色卡图例（属性9色在前，✓✕在后；点色卡只看这类） */
+  var scope = scopeLeague();
+  document.getElementById("legend-scope").textContent =
+    (scope === "all" ? "全部联赛" : LEAGUE_LABEL[scope]) + "计数 · 点色卡只看这类";
+  var legendItems = document.getElementById("legend-items");
+  legendItems.textContent = "";
+  MARK_DEFS.slice(2).concat(MARK_DEFS.slice(0, 2)).forEach(function (def) {
+    var count = counts.byState[def.state] || 0;
+    var active = state.filter === def.state;
+    var btn = el("button", "legend-item");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(active));
+    btn.setAttribute("aria-label", "只看" + def.label + "，共 " + count + " 人");
+    var swatch = el("span", "swatch", def.symbol || "");
+    swatch.setAttribute("aria-hidden", "true");
+    swatch.style.backgroundColor = def.bg;
+    swatch.style.color = def.fg;
+    swatch.style.border = "1px solid " + def.border;
+    btn.appendChild(swatch);
+    btn.appendChild(el("span", null, def.label));
+    btn.appendChild(el("span", "cnt", String(count)));
+    btn.addEventListener("click", function () {
+      state.filter = active ? "all" : def.state;
+      render();
+    });
+    legendItems.appendChild(btn);
+  });
+
+  /* 名单表格：一行一个俱乐部 */
+  var host = document.getElementById("table-host");
+  host.textContent = "";
+  var rows = visibleTeams();
+  if (rows.length === 0) {
+    host.appendChild(el("p", "empty",
+      isSearching ? "没找到「" + state.query.trim() + "」，换个名字试试" : "这里还没有人，换个筛选看看"));
+  } else {
+    var table = el("div", "table");
+    var thead = el("div", "thead");
+    thead.appendChild(el("span", null, "战队名称"));
+    thead.appendChild(el("span", "c", "全部选手"));
+    thead.appendChild(el("span", "c", "教练"));
+    table.appendChild(thead);
+    var showLeague = isSearching || state.tab === "all";
+    rows.forEach(function (row) {
+      var team = row.team;
+      var section = el("section", "trow");
+      section.setAttribute("aria-label", team.name);
+
+      var nameCell = el("div");
+      nameCell.appendChild(el("h3", "team-name", team.name));
+      if (showLeague) nameCell.appendChild(el("span", "league-tag", LEAGUE_LABEL[team.league]));
+      var teamMarked = 0;
+      PEOPLE.forEach(function (person) {
+        if (person.league === team.league && person.team === team.name && state.marks[person.key]) teamMarked += 1;
+      });
+      if (teamMarked > 0) nameCell.appendChild(el("div", "team-marked", "已标 " + teamMarked));
+      section.appendChild(nameCell);
+
+      var playersCell = el("div", "players");
+      row.players.forEach(function (player) {
+        playersCell.appendChild(capsule(team, player.position, player.name, false));
+      });
+      section.appendChild(playersCell);
+
+      var coachCell = el("div", "coach-cell");
+      if (row.coachVisible) coachCell.appendChild(capsule(team, "教练", team.coach, true));
+      section.appendChild(coachCell);
+
+      table.appendChild(section);
+    });
+    host.appendChild(table);
+  }
+
+  renderFootActions();
+}
+
+function renderFootActions() {
+  var host = document.getElementById("foot-actions");
+  host.textContent = "";
+
+  var download = el("button", "btn auto", "下载这个页面（单个 HTML 文件）");
+  download.type = "button";
+  download.addEventListener("click", downloadStandalone);
+  host.appendChild(download);
+
+  if (state.confirmClear) {
+    host.appendChild(el("span", "confirm-text", "真的清空全部标记吗？"));
+    var yes = el("button", "btn auto danger", "清空");
+    yes.type = "button";
+    yes.addEventListener("click", function () {
+      state.marks = {};
+      saveMarks(state.marks);
+      state.confirmClear = false;
+      state.notice = "标记都清空啦，可以重新涂颜色";
+      render();
+    });
+    host.appendChild(yes);
+    var no = el("button", "btn auto", "不清了");
+    no.type = "button";
+    no.addEventListener("click", function () { state.confirmClear = false; render(); });
+    host.appendChild(no);
+  } else {
+    var clear = el("button", "link-btn", "清空全部标记");
+    clear.type = "button";
+    clear.addEventListener("click", function () { state.confirmClear = true; render(); });
+    host.appendChild(clear);
+  }
+}
+
+/* 把当前页面原样存成一个独立 HTML 文件：发给别人、断网打开都能用，
+   对方的标记存在对方自己的浏览器里。 */
+function downloadStandalone() {
+  try {
+    var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "2027春季赛大名单属性图.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    state.notice = "独立文件下载好啦，直接发给别人就能打开用";
+  } catch (e) {
+    state.notice = "下载没成功，换个浏览器再试试";
+  }
+  render();
+}
+
+function buildCopyText() {
+  function label(key, name) {
+    var mark = state.marks[key];
+    if (!mark) return "○" + name;
+    var def = MARK_BY_STATE[mark];
+    if (def && def.symbol) return def.symbol + name;
+    return name + "（" + (def ? def.label : mark) + "）";
+  }
+  var lines = [];
+  ["kpl", "kjia"].forEach(function (league) {
+    lines.push(league === "kpl" ? "【2027 KPL春季赛大名单】" : "【2027 K甲春季赛大名单】");
+    TEAMS.filter(function (t) { return t.league === league; }).forEach(function (team) {
+      lines.push("");
+      lines.push(team.name);
+      lines.push("教练：" + label(personKey(league, team.name, "教练", team.coach), team.coach));
+      team.lanes.forEach(function (names, i) {
+        var position = LANE_POSITIONS[i];
+        lines.push(position + "：" + names.map(function (name) {
+          return label(personKey(league, team.name, position, name), name);
+        }).join("、"));
+      });
+    });
+    lines.push("");
+  });
+  return lines.join("\n").trim();
+}
+
+function copyText() {
+  var text = buildCopyText();
+  function fallback() {
+    var textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(textarea);
+    state.notice = ok ? "文字版复制好啦，粘到备忘录里就行" : "复制没成功，换个浏览器再试试";
+    render();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      state.notice = "文字版复制好啦，粘到备忘录里就行";
+      render();
+    }, fallback);
+  } else {
+    fallback();
+  }
+}
+
+/* 点人弹出的选色面板 */
+function renderPicker() {
+  var host = document.getElementById("picker-host");
+  host.textContent = "";
+  var person = state.selected;
+  if (!person) return;
+  var current = state.marks[person.key];
+
+  var overlay = el("div", "overlay");
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "给" + person.name + "选标记");
+
+  var scrim = el("button", "scrim");
+  scrim.type = "button";
+  scrim.setAttribute("aria-label", "关闭选色面板");
+  scrim.addEventListener("click", closePicker);
+  overlay.appendChild(scrim);
+
+  var sheet = el("div", "sheet");
+  var head = el("div", "sheet-head");
+  var titleBox = el("div");
+  var h2 = el("h2", null, person.name);
+  h2.appendChild(el("span", "meta", person.team + " · " + person.position));
+  titleBox.appendChild(h2);
+  titleBox.appendChild(el("p", "hint", "现在是「" + markLabel(current) + "」，选一个新标记"));
+  head.appendChild(titleBox);
+  var close = el("button", "close-btn", "关闭");
+  close.type = "button";
+  close.addEventListener("click", closePicker);
+  head.appendChild(close);
+  sheet.appendChild(head);
+
+  var grid = el("div", "picker-grid");
+  var none = el("button", "pick");
+  none.type = "button";
+  none.setAttribute("aria-pressed", String(!current));
+  none.appendChild(el("span", "dim", "○"));
+  none.appendChild(el("span", null, "未标记"));
+  none.addEventListener("click", function () { pickMark("none"); });
+  grid.appendChild(none);
+
+  MARK_DEFS.forEach(function (def) {
+    var btn = el("button", "pick");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(current === def.state));
+    btn.setAttribute("aria-label", "标为" + def.label);
+    btn.style.backgroundColor = def.bg;
+    btn.style.color = def.fg;
+    btn.style.borderColor = def.border;
+    if (def.symbol) btn.appendChild(el("span", null, def.symbol));
+    btn.appendChild(el("span", null, def.label));
+    btn.addEventListener("click", function () { pickMark(def.state); });
+    grid.appendChild(btn);
+  });
+  sheet.appendChild(grid);
+  overlay.appendChild(sheet);
+  host.appendChild(overlay);
+}
+function closePicker() {
+  state.selected = null;
+  renderPicker();
+}
+function pickMark(next) {
+  if (!state.selected) return;
+  if (next === "none") delete state.marks[state.selected.key];
+  else state.marks[state.selected.key] = next;
+  saveMarks(state.marks);
+  state.notice = "";
+  state.selected = null;
+  renderPicker();
+  render();
+}
+
+document.getElementById("search").addEventListener("input", function (event) {
+  state.query = event.target.value;
+  render();
+});
+document.getElementById("copy-text").addEventListener("click", copyText);
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") {
+    if (state.selected) closePicker();
+    else closeImageSheet();
+  }
+});
+</script>
+<script>
+"use strict";
+/* 横版属性图：配色与页面第一版一致（奶白底、白卡、深色标题、藏青点缀），
+   版式为 战队名称 | 全部选手胶囊 | 教练，右侧色卡图例。纯本地 Canvas 绘制。 */
+var IMG_COLORS = {
+  bg: "#fbfaf7", surface: "#ffffff", text: "#1c1c22", dim: "#7c7c88",
+  border: "#e7e3d8", accent: "#2f4b9f", star: "rgba(201, 162, 39, 0.16)"
+};
+var IMG_FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  var radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+function drawStar(ctx, cx, cy, r) {
+  ctx.beginPath();
+  for (var i = 0; i < 10; i += 1) {
+    var radius = i % 2 === 0 ? r : r * 0.45;
+    var angle = (Math.PI / 5) * i - Math.PI / 2;
+    var x = cx + radius * Math.cos(angle);
+    var y = cy + radius * Math.sin(angle);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+function seededRandom(seed) {
+  var value = seed;
+  return function () {
+    value = (value * 1103515245 + 12345) % 2147483648;
+    return value / 2147483648;
+  };
+}
+
+function generateLeagueImage(league) {
+  return new Promise(function (resolve, reject) {
+    try {
+      var marks = state.marks;
+      var teams = TEAMS.filter(function (team) { return team.league === league; });
+      var leagueName = LEAGUE_LABEL[league];
+
+      var W = league === "kpl" ? 3200 : 2800;
+      var margin = 72, legendW = 430, gap = 36;
+      var tableX = margin;
+      var tableW = W - margin * 2 - legendW - gap;
+      var legendX = tableX + tableW + gap;
+      var tablePad = 40, teamColW = 330, coachColW = 240, colGap = 28;
+      var playersX = tableX + tablePad + teamColW + colGap;
+      var playersW = tableW - tablePad * 2 - teamColW - coachColW - colGap * 2;
+      var coachX = playersX + playersW + colGap;
+
+      var capsuleH = 60, capsuleGapX = 14, capsuleGapY = 14, capsulePadX = 24;
+      var rowPadY = 20, headerH = 76, titleH = 250, footerH = 96;
+
+      var measure = document.createElement("canvas").getContext("2d");
+      if (!measure) throw new Error("当前浏览器不支持生成图片");
+      measure.font = "500 36px " + IMG_FONT;
+
+      function makeCapsule(team, position, name) {
+        var def = marks[personKey(team.league, team.name, position, name)];
+        def = def ? MARK_BY_STATE[def] : null;
+        var text = def && def.symbol ? def.symbol + " " + name : name;
+        return {
+          text: text,
+          width: Math.ceil(measure.measureText(text).width) + capsulePadX * 2,
+          bg: def ? def.bg : IMG_COLORS.surface,
+          fg: def ? def.fg : IMG_COLORS.text,
+          border: def ? def.border : IMG_COLORS.border
+        };
+      }
+
+      var rows = teams.map(function (team) {
+        var players = [];
+        team.lanes.forEach(function (names, i) {
+          names.forEach(function (name) { players.push(makeCapsule(team, LANE_POSITIONS[i], name)); });
+        });
+        var lines = [], line = [], lineW = 0;
+        players.forEach(function (capsule) {
+          var nextW = line.length === 0 ? capsule.width : lineW + capsuleGapX + capsule.width;
+          if (line.length > 0 && nextW > playersW) {
+            lines.push(line); line = [capsule]; lineW = capsule.width;
+          } else {
+            line.push(capsule); lineW = nextW;
+          }
+        });
+        if (line.length > 0) lines.push(line);
+        var contentH = lines.length * capsuleH + (lines.length - 1) * capsuleGapY;
+        return {
+          team: team, lines: lines, coach: makeCapsule(team, "教练", team.coach),
+          height: Math.max(contentH, capsuleH) + rowPadY * 2
+        };
+      });
+
+      var tableH = headerH + rows.reduce(function (sum, row) { return sum + row.height; }, 0) + tablePad;
+      var H = titleH + tableH + footerH;
+
+      var canvas = document.createElement("canvas");
+      canvas.width = W; canvas.height = H;
+      var ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("当前浏览器不支持生成图片");
+
+      ctx.fillStyle = IMG_COLORS.bg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = IMG_COLORS.star;
+      var rand = seededRandom(league === "kpl" ? 2027 : 2028);
+      for (var s = 0; s < 110; s += 1) drawStar(ctx, rand() * W, rand() * H, 9 + rand() * 18);
+
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = IMG_COLORS.accent;
+      ctx.font = "700 42px " + IMG_FONT;
+      ctx.fillText("2027 春季赛", margin, 84);
+      ctx.fillStyle = IMG_COLORS.text;
+      ctx.font = "800 118px " + IMG_FONT;
+      ctx.fillText(leagueName + " 属性图", margin, 212);
+
+      var leagueKeys = [];
+      teams.forEach(function (team) {
+        leagueKeys.push(personKey(team.league, team.name, "教练", team.coach));
+        team.lanes.forEach(function (names, i) {
+          names.forEach(function (name) {
+            leagueKeys.push(personKey(team.league, team.name, LANE_POSITIONS[i], name));
+          });
+        });
+      });
+      var checkCount = 0, crossCount = 0, markedCount = 0;
+      var counts = {};
+      leagueKeys.forEach(function (key) {
+        var mark = marks[key];
+        if (!mark) return;
+        markedCount += 1;
+        if (mark === "check") checkCount += 1;
+        if (mark === "cross") crossCount += 1;
+        counts[mark] = (counts[mark] || 0) + 1;
+      });
+      ctx.font = "500 38px " + IMG_FONT;
+      ctx.fillStyle = IMG_COLORS.dim;
+      ctx.textAlign = "right";
+      ctx.fillText("已标记 " + markedCount + " 人 · ✓ " + checkCount + " · ✕ " + crossCount, W - margin, 200);
+      ctx.textAlign = "left";
+      ctx.fillStyle = IMG_COLORS.accent;
+      ctx.fillRect(margin, titleH - 18, W - margin * 2, 4);
+
+      var tableY = titleH;
+      ctx.fillStyle = IMG_COLORS.surface;
+      roundRectPath(ctx, tableX, tableY, tableW, tableH, 36);
+      ctx.fill();
+      ctx.strokeStyle = IMG_COLORS.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = IMG_COLORS.dim;
+      ctx.font = "700 36px " + IMG_FONT;
+      var headerBaseline = tableY + 54;
+      ctx.fillText("战队名称", tableX + tablePad, headerBaseline);
+      ctx.textAlign = "center";
+      ctx.fillText("全部选手", playersX + playersW / 2, headerBaseline);
+      ctx.fillText("教练", coachX + coachColW / 2, headerBaseline);
+      ctx.textAlign = "left";
+      ctx.strokeStyle = IMG_COLORS.border;
+      ctx.beginPath();
+      ctx.moveTo(tableX + tablePad, tableY + headerH);
+      ctx.lineTo(tableX + tableW - tablePad, tableY + headerH);
+      ctx.stroke();
+
+      function drawCapsule(capsule, x, y) {
+        ctx.fillStyle = capsule.bg;
+        roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
+        ctx.fill();
+        ctx.strokeStyle = capsule.border;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = capsule.fg;
+        ctx.font = "500 36px " + IMG_FONT;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(capsule.text, x + capsule.width / 2, y + capsuleH / 2 + 2);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+      }
+
+      var rowY = tableY + headerH;
+      rows.forEach(function (row, rowIndex) {
+        var centerY = rowY + row.height / 2;
+        var teamFont = 40;
+        ctx.font = "700 " + teamFont + "px " + IMG_FONT;
+        while (ctx.measureText(row.team.name).width > teamColW && teamFont > 28) {
+          teamFont -= 2;
+          ctx.font = "700 " + teamFont + "px " + IMG_FONT;
+        }
+        ctx.fillStyle = IMG_COLORS.text;
+        ctx.textBaseline = "middle";
+        ctx.fillText(row.team.name, tableX + tablePad, centerY + 2);
+        ctx.textBaseline = "alphabetic";
+
+        var lineY = rowY + rowPadY;
+        row.lines.forEach(function (line) {
+          var x = playersX;
+          line.forEach(function (capsule) {
+            drawCapsule(capsule, x, lineY);
+            x += capsule.width + capsuleGapX;
+          });
+          lineY += capsuleH + capsuleGapY;
+        });
+
+        var coachW = Math.min(row.coach.width, coachColW);
+        var coachCapsule = { text: row.coach.text, width: coachW, bg: row.coach.bg, fg: row.coach.fg, border: row.coach.border };
+        drawCapsule(coachCapsule, coachX + (coachColW - coachW) / 2, centerY - capsuleH / 2);
+
+        rowY += row.height;
+        if (rowIndex < rows.length - 1) {
+          ctx.strokeStyle = IMG_COLORS.border;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(tableX + tablePad, rowY);
+          ctx.lineTo(tableX + tableW - tablePad, rowY);
+          ctx.stroke();
+        }
+      });
+
+      /* 右侧色卡图例 */
+      ctx.fillStyle = IMG_COLORS.surface;
+      roundRectPath(ctx, legendX, tableY, legendW, tableH, 36);
+      ctx.fill();
+      ctx.strokeStyle = IMG_COLORS.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = IMG_COLORS.text;
+      ctx.font = "700 40px " + IMG_FONT;
+      ctx.fillText("色卡图例", legendX + 40, tableY + 66);
+      ctx.strokeStyle = IMG_COLORS.border;
+      ctx.beginPath();
+      ctx.moveTo(legendX + 40, tableY + headerH);
+      ctx.lineTo(legendX + legendW - 40, tableY + headerH);
+      ctx.stroke();
+
+      var legendItems = MARK_DEFS.slice(2).concat(MARK_DEFS.slice(0, 2));
+      var itemH = Math.min(118, (tableH - headerH - 40) / legendItems.length);
+      legendItems.forEach(function (def, i) {
+        var y = tableY + headerH + 28 + i * itemH;
+        ctx.fillStyle = def.bg;
+        roundRectPath(ctx, legendX + 40, y, 92, 46, 14);
+        ctx.fill();
+        ctx.strokeStyle = def.border;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        if (def.symbol) {
+          ctx.fillStyle = def.fg;
+          ctx.font = "700 34px " + IMG_FONT;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(def.symbol, legendX + 86, y + 25);
+          ctx.textAlign = "left";
+          ctx.textBaseline = "alphabetic";
+        }
+        ctx.fillStyle = IMG_COLORS.text;
+        ctx.font = "500 38px " + IMG_FONT;
+        ctx.fillText(def.label, legendX + 160, y + 38);
+        ctx.fillStyle = IMG_COLORS.dim;
+        ctx.textAlign = "right";
+        ctx.fillText(String(counts[def.state] || 0), legendX + legendW - 40, y + 38);
+        ctx.textAlign = "left";
+        if (i < legendItems.length - 1) {
+          ctx.strokeStyle = IMG_COLORS.border;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(legendX + 40, y + itemH - 18);
+          ctx.lineTo(legendX + legendW - 40, y + itemH - 18);
+          ctx.stroke();
+        }
+      });
+
+      ctx.fillStyle = IMG_COLORS.dim;
+      ctx.font = "400 32px " + IMG_FONT;
+      ctx.fillText(
+        league === "kjia"
+          ? "名单仅供参考，具体以官方公布为准 · SYG 打野秋屿为 12月30日官宣加入"
+          : "名单仅供参考，具体以官方公布为准",
+        margin, H - 40
+      );
+      ctx.textAlign = "right";
+      ctx.fillText("2027春季赛大名单", W - margin, H - 40);
+      ctx.textAlign = "left";
+
+      canvas.toBlob(function (blob) {
+        if (!blob) { reject(new Error("图片生成失败，再试一次")); return; }
+        resolve({
+          league: league,
+          title: leagueName + " 属性图",
+          blob: blob,
+          url: URL.createObjectURL(blob),
+          filename: "2027春季赛" + leagueName + "属性图.png",
+          width: W, height: H
+        });
+      }, "image/png");
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+/* 生成图片面板 */
+var imageState = { open: false, scope: "kpl", generating: false, images: [], error: "" };
+
+function openImageSheet() {
+  imageState.open = true;
+  imageState.scope = state.tab;
+  imageState.error = "";
+  renderImageSheet();
+}
+function closeImageSheet() {
+  if (!imageState.open) return;
+  imageState.open = false;
+  renderImageSheet();
+}
+
+function renderImageSheet() {
+  var host = document.getElementById("image-host");
+  host.textContent = "";
+  if (!imageState.open) return;
+
+  var overlay = el("div", "img-overlay");
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "生成横版图片");
+
+  var card = el("div", "img-card");
+  var head = el("div", "sheet-head");
+  var titleBox = el("div");
+  titleBox.appendChild(el("h2", null, "生成横版图片"));
+  titleBox.appendChild(el("p", "hint", "属性图版式：战队 | 全部选手 | 教练，右边带色卡图例"));
+  head.appendChild(titleBox);
+  var close = el("button", "close-btn", "关闭");
+  close.type = "button";
+  close.addEventListener("click", closeImageSheet);
+  head.appendChild(close);
+  card.appendChild(head);
+
+  var scopeRow = el("div", "scope-row");
+  scopeRow.setAttribute("aria-label", "选择生成范围");
+  [
+    { id: "kpl", label: "KPL 一张" },
+    { id: "kjia", label: "K甲 一张" },
+    { id: "all", label: "全部 · 两张" }
+  ].forEach(function (item) {
+    var btn = el("button", "scope", item.label);
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(imageState.scope === item.id));
+    btn.addEventListener("click", function () { imageState.scope = item.id; renderImageSheet(); });
+    scopeRow.appendChild(btn);
+  });
+  card.appendChild(scopeRow);
+
+  var gen = el("button", "gen-btn",
+    imageState.generating ? "生成中…" : (imageState.images.length > 0 ? "重新生成" : "生成图片"));
+  gen.type = "button";
+  gen.disabled = imageState.generating;
+  gen.addEventListener("click", generateImages);
+  card.appendChild(gen);
+
+  if (imageState.error) {
+    var err = el("p", "err", imageState.error);
+    err.setAttribute("role", "alert");
+    card.appendChild(err);
+  }
+
+  imageState.images.forEach(function (image) {
+    var figure = el("figure", "gen");
+    var img = document.createElement("img");
+    img.src = image.url;
+    img.alt = image.title + "横版预览，含当前全部标记颜色";
+    figure.appendChild(img);
+    figure.appendChild(el("figcaption", null,
+      image.title + " · 横版 " + image.width + "×" + image.height + " · 手机上也可以长按图片保存"));
+    var actions = el("div", "gen-actions");
+    var save = el("a", null, "保存" + LEAGUE_LABEL[image.league] + "图片");
+    save.href = image.url;
+    save.download = image.filename;
+    actions.appendChild(save);
+    var share = el("button", null, "分享" + LEAGUE_LABEL[image.league] + "图片");
+    share.type = "button";
+    share.addEventListener("click", function () { shareImage(image); });
+    actions.appendChild(share);
+    figure.appendChild(actions);
+    card.appendChild(figure);
+  });
+
+  overlay.appendChild(card);
+  host.appendChild(overlay);
+}
+
+function generateImages() {
+  imageState.generating = true;
+  imageState.error = "";
+  renderImageSheet();
+  var leagues = imageState.scope === "all" ? ["kpl", "kjia"] : [imageState.scope];
+  var next = [];
+  var chain = Promise.resolve();
+  leagues.forEach(function (league) {
+    chain = chain.then(function () {
+      return generateLeagueImage(league).then(function (image) { next.push(image); });
+    });
+  });
+  chain.then(function () {
+    imageState.images.forEach(function (image) { URL.revokeObjectURL(image.url); });
+    imageState.images = next;
+    imageState.generating = false;
+    renderImageSheet();
+  }, function () {
+    imageState.error = "图片没生成出来，再点一次试试";
+    imageState.generating = false;
+    renderImageSheet();
+  });
+}
+
+function shareImage(image) {
+  var file = null;
+  try { file = new File([image.blob], image.filename, { type: "image/png" }); } catch (e) { file = null; }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+    navigator.share({ files: [file], title: image.title }).catch(function () {
+      /* 用户取消分享时不报错 */
+    });
+  } else {
+    state.notice = "这个浏览器不能直接分享，点保存图片或长按图片保存";
+    render();
+  }
+}
+
+document.getElementById("open-image").addEventListener("click", openImageSheet);
+render();
+</script>
+</body>
+</html>
