@@ -259,7 +259,7 @@
   </section>
 
   <footer>
-    <p>KPL 18队、K甲 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
+    <p>KPL 18队、KGL 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
     <p>PEL 21队为转会期进行中的现注册阵容（按 2026刺激杯大名单与 12月26日挂牌公示交叉核实，试训/青训不计，挂牌选手认证前仍在原队）；2027春季赛最终名单 1月13日认证后更新。PEL 部分战队主教练未官宣，标「未公布」。</p>
     <p>IVL 10队为 2026秋季赛名单，2027夏季赛新名单公布后更新；只列主教练和监管者 / 求生者选手。</p>
     <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片是横版属性图，下方会附上CP、友情向列表和备注。合集图只算主担、副担和雷区，CP自己写在CP备注里。</p>
@@ -273,14 +273,14 @@
 
 <script>
 "use strict";
-/* 2027大名单快照：KPL 18队 + K甲 11队（春季赛）+ VCT CN 12队（Kickoff）+ PEL 21队（转会期现阵容，1月13日认证后更新）
+/* 2027大名单快照：KPL 18队 + KGL 11队（春季赛）+ VCT CN 12队（Kickoff）+ PEL 21队（转会期现阵容，1月13日认证后更新）
    + IVL 10队（2026秋季赛名单，2027夏季赛新名单公布后更新），
-   只含主教练与选手；KPL/K甲按位置分组，VCT CN/PEL 不分位置、选手一列，IVL 分监管者 / 求生者。
+   只含主教练与选手；KPL/KGL按位置分组，VCT CN/PEL 不分位置、选手一列，IVL 分监管者 / 求生者。
    完全独立的单文件页面：数据、样式、脚本全部内嵌，不联网也能用；
    标记保存在访问者自己浏览器的 localStorage 里，打开时是干净的、没有预置标记。 */
 var LANE_POSITIONS = ["对抗路", "打野", "中路", "发育路", "游走"];
 var LEAGUES = ["kpl", "kjia", "vctcn", "pel", "ivl"];
-var LEAGUE_LABEL = { kpl: "KPL", kjia: "K甲", vctcn: "VCT CN", pel: "PEL", ivl: "IVL" };
+var LEAGUE_LABEL = { kpl: "KPL", kjia: "KGL", vctcn: "VCT CN", pel: "PEL", ivl: "IVL" };
 function positionsFor(team) {
   if (team.league === "ivl") return ["监管者", "求生者"];
   return (team.league === "vctcn" || team.league === "pel") ? ["选手"] : LANE_POSITIONS;
@@ -937,7 +937,7 @@ function render() {
   tabs.textContent = "";
   [
     { id: "kpl", label: "KPL", teams: "18队" },
-    { id: "kjia", label: "K甲", teams: "11队" },
+    { id: "kjia", label: "KGL", teams: "11队" },
     { id: "vctcn", label: "VCT CN", teams: "12队" },
     { id: "pel", label: "PEL", teams: "21队" },
     { id: "ivl", label: "IVL", teams: "10队" },
@@ -1147,7 +1147,7 @@ function buildCopyText() {
   }
   var titles = {
     kpl: "【2027 KPL春季赛大名单】",
-    kjia: "【2027 K甲春季赛大名单】",
+    kjia: "【2027 KGL春季赛大名单】",
     vctcn: "【2027 VCT CN Kickoff大名单】",
     pel: "【PEL 现阵容 · 转会期进行中，2027春季赛最终名单1月13日认证后更新】",
     ivl: "【IVL 2026秋季赛大名单 · 2027夏季赛新名单公布后更新】"
@@ -2265,7 +2265,7 @@ function renderImageSheet() {
   scopeRow.setAttribute("aria-label", "选择生成范围");
   [
     { id: "kpl", label: "KPL 一张" },
-    { id: "kjia", label: "K甲 一张" },
+    { id: "kjia", label: "KGL 一张" },
     { id: "vctcn", label: "VCT CN 一张" },
     { id: "pel", label: "PEL 一张" },
     { id: "ivl", label: "IVL 一张" },
