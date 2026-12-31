@@ -331,6 +331,10 @@
         <textarea class="note" id="note-lei" maxlength="2000" placeholder="写下你的雷点，比如不磕的组合、避雷的人或事…"></textarea>
       </div>
     </div>
+    <div class="note-box" style="margin-top:.75rem">
+      <label for="note-general">通用备注</label>
+      <textarea class="note" id="note-general" maxlength="2000" placeholder="随便写点什么，比如拼车安排、想说的话…"></textarea>
+    </div>
     <p class="note-saved" id="note-saved" role="status"></p>
   </section>
 
@@ -339,7 +343,7 @@
     <p>PEL 21队为转会期进行中的现注册阵容（按 2026刺激杯大名单与 12月26日挂牌公示交叉核实，试训/青训不计，挂牌选手认证前仍在原队）；2027春季赛最终名单 1月13日认证后更新。PEL 部分战队主教练未官宣，标「未公布」。</p>
     <p>IVL 10队为 2026秋季赛名单，2027夏季赛新名单公布后更新；只列主教练和监管者 / 求生者选手。</p>
     <p>梦叽是拼车标记区：12只梦叽（括号里是原型），只标已拼/已出、待拼/待出、自留，单选互斥，不组CP / 友情向。</p>
-    <p>人名标记、战队标记、CP配对、友情向配对、备注和填表人昵称都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。竞属合集图把标了任意标记的人和战队（主担、副担、好感、爱过、友担、厌粉、雷区、菜了嘴、微雷、磕CP、友情向、打勾、打叉，梦叽的已拼/已出、待拼/待出、自留全含）、磕CP和友情向配对都收在一张图里，CP备注和雷点备注也附在图下方。</p>
+    <p>人名标记、战队标记、CP配对、友情向配对、备注和填表人昵称都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。竞属合集图把标了任意标记的人和战队（主担、副担、好感、爱过、友担、厌粉、雷区、菜了嘴、微雷、磕CP、友情向、打勾、打叉，梦叽的已拼/已出、待拼/待出、自留全含）、磕CP和友情向配对都收在一张图里，CP备注、雷点备注和通用备注也附在图下方。</p>
     <div class="foot-actions" id="foot-actions"></div>
   </footer>
 </main>
@@ -657,7 +661,7 @@ function remapMengjiKey(key) {
 }
 var STORAGE_KEY = "roster-2027-marks-v2";
 function loadStore() {
-  var empty = { marks: {}, teamMarks: {}, cps: [], friends: [], notes: { cp: "", lei: "" }, author: "" };
+  var empty = { marks: {}, teamMarks: {}, cps: [], friends: [], notes: { cp: "", lei: "", general: "" }, author: "" };
   try {
     var raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -720,10 +724,12 @@ function loadStore() {
         }
         var cps = cleanPairs(parsed.cps, cpColor);
         var friends = cleanPairs(parsed.friends, friendColor);
-        var notes = { cp: "", lei: "" };
+        /* 通用备注是后加的：旧数据没有 general 时按空处理，CP / 雷点备注原样保留 */
+        var notes = { cp: "", lei: "", general: "" };
         if (parsed.notes && typeof parsed.notes === "object") {
           if (typeof parsed.notes.cp === "string") notes.cp = parsed.notes.cp.slice(0, 2000);
           if (typeof parsed.notes.lei === "string") notes.lei = parsed.notes.lei.slice(0, 2000);
+          if (typeof parsed.notes.general === "string") notes.general = parsed.notes.general.slice(0, 2000);
         }
         /* 填表人昵称是后加的：旧数据没有 author 时按空处理，其他数据原样保留 */
         var author = typeof parsed.author === "string" ? parsed.author.slice(0, 30) : "";
@@ -1564,6 +1570,11 @@ function buildCopyText() {
     lines.push(state.notes.lei.trim());
     lines.push("");
   }
+  if ((state.notes.general || "").trim()) {
+    lines.push("【通用备注】");
+    lines.push(state.notes.general.trim());
+    lines.push("");
+  }
   return lines.join("\n").trim();
 }
 
@@ -1736,17 +1747,21 @@ function pickMark(next) {
 (function initNotes() {
   var cpInput = document.getElementById("note-cp");
   var leiInput = document.getElementById("note-lei");
+  var generalInput = document.getElementById("note-general");
   var saved = document.getElementById("note-saved");
   cpInput.value = state.notes.cp || "";
   leiInput.value = state.notes.lei || "";
+  generalInput.value = state.notes.general || "";
   function onInput() {
     state.notes.cp = cpInput.value;
     state.notes.lei = leiInput.value;
+    state.notes.general = generalInput.value;
     saveStore();
     saved.textContent = "已自动保存 ✓";
   }
   cpInput.addEventListener("input", onInput);
   leiInput.addEventListener("input", onInput);
+  generalInput.addEventListener("input", onInput);
 })();
 
 document.getElementById("back-home").addEventListener("click", showHome);
@@ -2042,8 +2057,9 @@ function blocksToRowUnits(blocks) {
   return units;
 }
 
-/* 图下方附区：CP / 友情向列表 + CP备注 / 雷点备注，全宽白卡，一张图里完整呈现。 */
-function extraUnits(sections, noteCp, noteLei) {
+/* 图下方附区：CP / 友情向列表 + CP备注 / 雷点备注 / 通用备注（空着不显示），
+   全宽白卡，一张图里完整呈现。单联赛 / 全部 / 竞属合集 / 梦叽图都走这里。 */
+function extraUnits(sections, noteCp, noteLei, noteGeneral) {
   var units = [];
   var pad = 28, innerW = IMG_CONTENT_W - pad * 2;
   sections.forEach(function (section) {
@@ -2125,7 +2141,8 @@ function extraUnits(sections, noteCp, noteLei) {
   var noteFont = "400 32px " + IMG_FONT;
   [
     { title: "CP备注", text: noteCp, heart: true },
-    { title: "雷点备注", text: noteLei, heart: false }
+    { title: "雷点备注", text: noteLei, heart: false },
+    { title: "通用备注", text: noteGeneral, heart: false }
   ].forEach(function (note) {
     if (!note.text) return;
     var allLines = wrapTextLines(note.text, innerW, noteFont);
@@ -2364,7 +2381,7 @@ function generateLeagueImages(league) {
       })
     : blocksToRowUnits(blocks);
 
-  /* 图下方附区：涉及本联赛选手的CP对、友情向对 + CP备注 / 雷点备注 */
+  /* 图下方附区：涉及本联赛选手的CP对、友情向对 + CP备注 / 雷点备注 / 通用备注 */
   function pairsInLeague(list) {
     return list.filter(function (pair) {
       return PERSON_BY_KEY[pair.a].league === league || PERSON_BY_KEY[pair.b].league === league;
@@ -2374,7 +2391,7 @@ function generateLeagueImages(league) {
     { kind: "cp", title: "我的CP", pairs: pairsInLeague(state.cps) },
     { kind: "friend", title: "我的友情向", pairs: pairsInLeague(state.friends) }
   ].filter(function (section) { return section.pairs.length > 0; });
-  units = units.concat(extraUnits(sections, state.notes.cp.trim(), state.notes.lei.trim()));
+  units = units.concat(extraUnits(sections, state.notes.cp.trim(), state.notes.lei.trim(), (state.notes.general || "").trim()));
 
   var checkCount = 0, crossCount = 0, markedCount = 0, teamMarkedCount = 0;
   var counts = {};
@@ -2449,7 +2466,7 @@ function generateLeagueImages(league) {
    两列战队卡片，多色分段、符号、♥/🍺原样显示），
    战队本身标了任意标记也进合集（队名胶囊上色，哪怕队里没人进合集）；
    加上全部磕CP配对、友情向配对（每一对按自己的颜色 + ♥/🍺 呈现，
-   列出两人名字和所属联赛 / 战队），下方再附 CP备注 / 雷点备注。
+   列出两人名字和所属联赛 / 战队），下方再附 CP备注 / 雷点备注 / 通用备注。
    只标了磕CP / 友情向但还没组对的人也进竞属合集（粉色♥ / 清爽色🍺胶囊）；
    已经组对的人胶囊上是配对的颜色段，不再叠加单独的磕CP / 友情向色段，
    免得和配对颜色分不清，配对本身在下方列表里完整呈现。
@@ -2534,12 +2551,12 @@ function generateSummaryImages() {
     });
   }
 
-  /* 全部CP配对 + 全部友情向配对 + CP备注 / 雷点备注，都附在同一张竞属合集图下方 */
+  /* 全部CP配对 + 全部友情向配对 + CP备注 / 雷点备注 / 通用备注，都附在同一张竞属合集图下方 */
   var sections = [
     { kind: "cp", title: "我的CP", pairs: state.cps },
     { kind: "friend", title: "我的友情向", pairs: state.friends }
   ].filter(function (section) { return section.pairs.length > 0; });
-  units = units.concat(extraUnits(sections, state.notes.cp.trim(), state.notes.lei.trim()));
+  units = units.concat(extraUnits(sections, state.notes.cp.trim(), state.notes.lei.trim(), (state.notes.general || "").trim()));
 
   var countsParts = [];
   if (totalPeople > 0) countsParts.push("共 " + totalPeople + " 人");
