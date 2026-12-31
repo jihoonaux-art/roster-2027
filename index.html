@@ -50,7 +50,7 @@
   .totals .sep{margin:0 .375rem;color:var(--dim)}
   .totals .marked{margin-top:.125rem;font-size:.75rem;font-weight:500;color:var(--dim)}
   .tabs{display:flex;gap:.5rem;margin-top:.75rem}
-  .tab{flex:1;min-height:2.75rem;border-radius:999px;padding:.375rem .125rem;font-size:.8125rem;line-height:1.25;font-weight:600;background:var(--surface-alt);color:var(--dim)}
+  .tab{flex:1;min-height:2.75rem;border-radius:999px;padding:.375rem .0625rem;font-size:.75rem;line-height:1.25;font-weight:600;background:var(--surface-alt);color:var(--dim)}
   .tab[aria-selected="true"]{background:var(--text);color:var(--bg)}
   .tab .n{display:block;font-size:.6875rem;font-weight:500;opacity:.8}
   .search{margin-top:.625rem;width:100%;min-height:2.75rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:0 1rem;font-size:.875rem;outline:none}
@@ -214,7 +214,7 @@
       <div class="totals" id="totals" aria-label="标记统计"></div>
     </div>
     <div class="tabs" role="tablist" aria-label="联赛切换" id="tabs"></div>
-    <input class="search" id="search" type="search" aria-label="搜索人名或俱乐部" placeholder="搜人名 / 俱乐部（三个联赛一起搜）" />
+    <input class="search" id="search" type="search" aria-label="搜索人名或俱乐部" placeholder="搜人名 / 俱乐部（四个联赛一起搜）" />
     <div class="actions">
       <button type="button" class="btn primary" id="open-image">生成横版图片</button>
       <button type="button" class="btn" id="copy-text">复制文字版</button>
@@ -260,6 +260,7 @@
 
   <footer>
     <p>KPL 18队、K甲 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
+    <p>PEL 21队为转会期进行中的现注册阵容（按 2026刺激杯大名单与 12月26日挂牌公示交叉核实，试训/青训不计，挂牌选手认证前仍在原队）；2027春季赛最终名单 1月13日认证后更新。PEL 部分战队主教练未官宣，标「未公布」。</p>
     <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片是横版属性图，下方会附上CP、友情向列表和备注。合集图只算主担、副担和雷区，CP自己写在CP备注里。</p>
     <div class="foot-actions" id="foot-actions"></div>
   </footer>
@@ -271,15 +272,15 @@
 
 <script>
 "use strict";
-/* 2027大名单快照：KPL 18队 + K甲 11队（春季赛）+ VCT CN 12队（Kickoff），
+/* 2027大名单快照：KPL 18队 + K甲 11队（春季赛）+ VCT CN 12队（Kickoff）+ PEL 21队（转会期现阵容，1月13日认证后更新），
    只含主教练与选手；KPL/K甲按位置分组，VCT CN 不分位置、选手一列。
    完全独立的单文件页面：数据、样式、脚本全部内嵌，不联网也能用；
    标记保存在访问者自己浏览器的 localStorage 里，打开时是干净的、没有预置标记。 */
 var LANE_POSITIONS = ["对抗路", "打野", "中路", "发育路", "游走"];
-var LEAGUES = ["kpl", "kjia", "vctcn"];
-var LEAGUE_LABEL = { kpl: "KPL", kjia: "K甲", vctcn: "VCT CN" };
+var LEAGUES = ["kpl", "kjia", "vctcn", "pel"];
+var LEAGUE_LABEL = { kpl: "KPL", kjia: "K甲", vctcn: "VCT CN", pel: "PEL" };
 function positionsFor(team) {
-  return team.league === "vctcn" ? ["选手"] : LANE_POSITIONS;
+  return (team.league === "vctcn" || team.league === "pel") ? ["选手"] : LANE_POSITIONS;
 }
 
 var TEAMS = [
@@ -323,7 +324,28 @@ var TEAMS = [
   { league:"vctcn", name:"JDG JD Gaming", coach:"bail", lanes:[["BerLIN","jkuro","zhe","Yuicaw","glacier","crownfisher"]] },
   { league:"vctcn", name:"EDG EDward Gaming", coach:"Autumn", lanes:[["Rossy","iamgrq","yosemite","Jieni7","stew"]] },
   { league:"vctcn", name:"TYLOO", coach:"pipsoN", lanes:[["SiuFatBB","splash","slowly","Sharks","xihe"]] },
-  { league:"vctcn", name:"XLG Xi Lai Gaming", coach:"steady", note:"第五人未公布", lanes:[["ZmjjKK","d4v41","WsLeo","happywei"]] }
+  { league:"vctcn", name:"XLG Xi Lai Gaming", coach:"steady", note:"第五人未公布", lanes:[["ZmjjKK","d4v41","WsLeo","happywei"]] },
+  { league:"pel", name:"成都AG", coach:"Nubi", lanes:[["领域","仙崽","花花","子枫","司马光","晚吟"]] },
+  { league:"pel", name:"北京WBG", coach:"扶摇", lanes:[["Suk","BAY","珊志","SuKi","欣楠"]] },
+  { league:"pel", name:"杭州LGD", coach:"加多宝", lanes:[["猫猫","凌杀","阿福","天","为歌","仔仔"]] },
+  { league:"pel", name:"苏州Tianba", coach:"未公布", lanes:[["青稚","雕稳健","Aching","麋鹿","浅唱"]] },
+  { league:"pel", name:"广州TT", coach:"未公布", lanes:[["Jimmy","阿杰","北陌","派大兴","清醒","思婷"]] },
+  { league:"pel", name:"深圳4AM", coach:"L95kk", lanes:[["MingSkr","任","神森森","小锁","野桃"]] },
+  { league:"pel", name:"北京JDG", coach:"未公布", lanes:[["Paraboy","导师","江肖忍","龙崽","梦杨"]] },
+  { league:"pel", name:"青岛好汉HHG", coach:"青鱼", lanes:[["诚c","格子","微笑","狼影","小霖"]] },
+  { league:"pel", name:"浙江RSG", coach:"小马", lanes:[["闪电","Order","无痕","挽风","瑞rr"]] },
+  { league:"pel", name:"杭州KSG", coach:"夜语", lanes:[["北鸢","沫竹","踢馆","天宇","吒宝"]] },
+  { league:"pel", name:"无锡KONE", coach:"早苗", lanes:[["luck","passion","苏楠","小志Xz1","Xin6","欣阳","哲z"]] },
+  { league:"pel", name:"宜春TJB", coach:"漫步", lanes:[["星y","白小纯","锦鲤","利威尔","OnlyS"]] },
+  { league:"pel", name:"广州TC", coach:"未公布", lanes:[["Alan","幕阳","Tian","wyy","ZXiaoWen"]] },
+  { league:"pel", name:"福州NOVA", coach:"未公布", lanes:[["夏y","77H","盒酱","Ruoxu","Ydd"]] },
+  { league:"pel", name:"浙江Crab", coach:"未公布", lanes:[["北斋","676","98k","princess","神辞"]] },
+  { league:"pel", name:"湖南TEC", coach:"未公布", lanes:[["King","33Svan","咚咚","路飞","qc"]] },
+  { league:"pel", name:"深圳STE", coach:"七七", lanes:[["自然灿","野猫","86","半兮","枫栩","芷田"]] },
+  { league:"pel", name:"南京LTG", coach:"未公布", lanes:[["安颜","磊仔","凌儿","Remember","魏无羡"]] },
+  { league:"pel", name:"广东ACT", coach:"Maps", lanes:[["DGZ","殇璃","心意","叶柒"]] },
+  { league:"pel", name:"上海RW", coach:"未公布", lanes:[["黑马","混沌","旧爱","玖宝","梓熙"]] },
+  { league:"pel", name:"江苏VS", coach:"VS熊", lanes:[["阿清","昊昊","LoongSkr","木艮","小帅","星酱"]] }
 ];
 
 function personKey(league, team, position, name) {
@@ -904,7 +926,8 @@ function render() {
     { id: "kpl", label: "KPL", teams: "18队" },
     { id: "kjia", label: "K甲", teams: "11队" },
     { id: "vctcn", label: "VCT CN", teams: "12队" },
-    { id: "all", label: "全部", teams: "41队" }
+    { id: "pel", label: "PEL", teams: "21队" },
+    { id: "all", label: "全部", teams: "62队" }
   ].forEach(function (item) {
     var btn = el("button", "tab", item.label);
     btn.type = "button";
@@ -973,6 +996,9 @@ function render() {
   /* 名单表格：一行一个俱乐部 */
   var host = document.getElementById("table-host");
   host.textContent = "";
+  if (state.tab === "pel" && !isSearching) {
+    host.appendChild(el("p", "notice", "PEL 转会期进行中：这里是现注册阵容，2027春季赛最终名单 1月13日认证后更新；主教练标「未公布」的是还没官宣。"));
+  }
   var rows = visibleTeams();
   if (rows.length === 0) {
     host.appendChild(el("p", "empty",
@@ -1105,7 +1131,8 @@ function buildCopyText() {
   var titles = {
     kpl: "【2027 KPL春季赛大名单】",
     kjia: "【2027 K甲春季赛大名单】",
-    vctcn: "【2027 VCT CN Kickoff大名单】"
+    vctcn: "【2027 VCT CN Kickoff大名单】",
+    pel: "【PEL 现阵容 · 转会期进行中，2027春季赛最终名单1月13日认证后更新】"
   };
   var lines = [];
   LEAGUES.forEach(function (league) {
@@ -1509,13 +1536,13 @@ function generateLeagueImage(league) {
       ctx.fillStyle = IMG_COLORS.bg;
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = IMG_COLORS.star;
-      var rand = seededRandom({ kpl: 2027, kjia: 2028, vctcn: 2029 }[league]);
+      var rand = seededRandom({ kpl: 2027, kjia: 2028, vctcn: 2029, pel: 2031 }[league]);
       for (var s = 0; s < 110; s += 1) drawStar(ctx, rand() * W, rand() * H, 9 + rand() * 18);
 
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = IMG_COLORS.accent;
       ctx.font = "700 42px " + IMG_FONT;
-      ctx.fillText(league === "vctcn" ? "2027 Kickoff" : "2027 春季赛", margin, 84);
+      ctx.fillText(league === "vctcn" ? "2027 Kickoff" : league === "pel" ? "转会期进行中 · 1月13日认证后更新" : "2027 春季赛", margin, 84);
       ctx.fillStyle = IMG_COLORS.text;
       ctx.font = "800 118px " + IMG_FONT;
       ctx.fillText(leagueName + " 属性图", margin, 212);
@@ -1836,7 +1863,9 @@ function generateLeagueImage(league) {
           ? "名单仅供参考，具体以官方公布为准 · SYG 打野秋屿为 12月30日官宣加入"
           : league === "vctcn"
             ? "名单仅供参考，具体以官方公布为准 · XLG 第五人未公布 · TYLOO 主教练 pipsoN 为媒体报道"
-            : "名单仅供参考，具体以官方公布为准",
+            : league === "pel"
+              ? "转会期进行中，现注册阵容 · 2027春季赛最终名单1月13日认证后更新 · 教练未公布为未官宣"
+              : "名单仅供参考，具体以官方公布为准",
         margin, H - 40
       );
       ctx.textAlign = "right";
@@ -2218,7 +2247,8 @@ function renderImageSheet() {
     { id: "kpl", label: "KPL 一张" },
     { id: "kjia", label: "K甲 一张" },
     { id: "vctcn", label: "VCT CN 一张" },
-    { id: "all", label: "全部 · 三张" },
+    { id: "pel", label: "PEL 一张" },
+    { id: "all", label: "全部 · 四张" },
     { id: "summary", label: "主担/副担+雷区 合集" }
   ].forEach(function (item) {
     var btn = el("button", "scope", item.label);
