@@ -215,6 +215,12 @@
     padding:1rem;padding-bottom:max(1rem,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
     box-shadow:0 12px 40px rgba(0,0,0,.25);
   }
+  .author-row{margin-top:1rem}
+  .author-row label{display:block;font-size:.875rem;font-weight:700;margin-bottom:.375rem}
+  .author-row label .dim{font-size:.75rem;font-weight:500;color:var(--dim)}
+  .author-input{width:100%;min-height:2.75rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:0 1rem;font-size:.9375rem;outline:none}
+  .author-input::placeholder{color:var(--dim)}
+  .author-input:focus{border-color:var(--accent)}
   .scope-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
   .scope{flex:1 1 30%;min-height:2.75rem;border-radius:999px;padding:0 .75rem;font-size:.875rem;font-weight:600;background:var(--surface-alt);color:var(--dim)}
   .scope[aria-pressed="true"]{background:var(--text);color:var(--bg)}
@@ -322,7 +328,7 @@
     <p>KPL 18队、KGL 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
     <p>PEL 21队为转会期进行中的现注册阵容（按 2026刺激杯大名单与 12月26日挂牌公示交叉核实，试训/青训不计，挂牌选手认证前仍在原队）；2027春季赛最终名单 1月13日认证后更新。PEL 部分战队主教练未官宣，标「未公布」。</p>
     <p>IVL 10队为 2026秋季赛名单，2027夏季赛新名单公布后更新；只列主教练和监管者 / 求生者选手。</p>
-    <p>人名标记、战队标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。竞属合集图把标了任意标记的人和战队（主担、副担、好感、爱过、友担、厌粉、雷区、菜了嘴、微雷、磕CP、友情向、✓、✕全含）、磕CP和友情向配对都收在一张图里，CP备注和雷点备注也附在图下方。</p>
+    <p>人名标记、战队标记、CP配对、友情向配对、备注和填表人昵称都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。竞属合集图把标了任意标记的人和战队（主担、副担、好感、爱过、友担、厌粉、雷区、菜了嘴、微雷、磕CP、友情向、✓、✕全含）、磕CP和友情向配对都收在一张图里，CP备注和雷点备注也附在图下方。</p>
     <div class="foot-actions" id="foot-actions"></div>
   </footer>
 </main>
@@ -582,11 +588,11 @@ function segmentedBackground(defs) {
 
 /* 打开时是干净的：没有预置标记；存储版本号升级后，旧版本的标记不再载入，
    之后自己标的会正常保存在这台设备的浏览器里。
-   同一个存储里还放 CP配对（cps）和备注（notes），旧版数据没有这两项时按空处理，
-   已有的标记原样保留、不丢。 */
+   同一个存储里还放 CP配对（cps）、备注（notes）和填表人昵称（author），
+   旧版数据没有这些项时按空处理，已有的标记原样保留、不丢。 */
 var STORAGE_KEY = "roster-2027-marks-v2";
 function loadStore() {
-  var empty = { marks: {}, teamMarks: {}, cps: [], friends: [], notes: { cp: "", lei: "" } };
+  var empty = { marks: {}, teamMarks: {}, cps: [], friends: [], notes: { cp: "", lei: "" }, author: "" };
   try {
     var raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -634,7 +640,9 @@ function loadStore() {
           if (typeof parsed.notes.cp === "string") notes.cp = parsed.notes.cp.slice(0, 2000);
           if (typeof parsed.notes.lei === "string") notes.lei = parsed.notes.lei.slice(0, 2000);
         }
-        return { marks: clean, teamMarks: cleanTeamMarks, cps: cps, friends: friends, notes: notes };
+        /* 填表人昵称是后加的：旧数据没有 author 时按空处理，其他数据原样保留 */
+        var author = typeof parsed.author === "string" ? parsed.author.slice(0, 30) : "";
+        return { marks: clean, teamMarks: cleanTeamMarks, cps: cps, friends: friends, notes: notes, author: author };
       }
     }
   } catch (e) { /* 隐私模式等读不到时从未标记开始 */ }
@@ -645,7 +653,7 @@ function saveStore(data) {
   var src = data || state;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      seeded: true, marks: src.marks, teamMarks: src.teamMarks || {}, cps: src.cps, friends: src.friends || [], notes: src.notes
+      seeded: true, marks: src.marks, teamMarks: src.teamMarks || {}, cps: src.cps, friends: src.friends || [], notes: src.notes, author: src.author || ""
     }));
   } catch (e) { /* 存不下时本次打开内仍然可用 */ }
 }
@@ -667,7 +675,8 @@ var state = {
   teamMarks: initialStore.teamMarks || {},
   cps: initialStore.cps,
   friends: initialStore.friends || [],
-  notes: initialStore.notes
+  notes: initialStore.notes,
+  author: initialStore.author || ""
 };
 
 /* CP配对 helpers */
@@ -1382,6 +1391,11 @@ function buildCopyText() {
     ivl: "【IVL 2026秋季赛大名单 · 2027夏季赛新名单公布后更新】"
   };
   var lines = [];
+  var authorName = (state.author || "").trim();
+  if (authorName) {
+    lines.push("填表人：" + authorName);
+    lines.push("");
+  }
   LEAGUES.forEach(function (league) {
     lines.push(titles[league]);
     TEAMS.filter(function (t) { return t.league === league; }).forEach(function (team) {
@@ -2084,8 +2098,11 @@ function renderImagePages(opts) {
       var legend = legendBlock(opts.legendItems, opts.legendCounts, opts.legendNote || "");
       var unitsH = opts.units.reduce(function (sum, unit) { return sum + unit.height; }, 0) +
         (opts.units.length > 0 ? IMG_UNIT_GAP * (opts.units.length - 1) : 0);
+      /* 填了填表人昵称，标题下方多一行胶囊；不填就不占地方，图和原来一样 */
+      var authorName = (state.author || "").trim();
+      var titleH = IMG_TITLE_H + (authorName ? 64 : 0);
       var H = Math.max(1240,
-        IMG_TITLE_H + unitsH + IMG_UNIT_GAP + legend.height + IMG_FOOTER_H);
+        titleH + unitsH + IMG_UNIT_GAP + legend.height + IMG_FOOTER_H);
       var canvas = document.createElement("canvas");
       canvas.width = IMG_W; canvas.height = H;
       var ctx = canvas.getContext("2d");
@@ -2108,10 +2125,33 @@ function renderImagePages(opts) {
       ctx.textAlign = "right";
       ctx.fillText(opts.countsText, IMG_W - IMG_MARGIN, 132);
       ctx.textAlign = "left";
+      if (authorName) {
+        var authorText = "填表人：" + authorName;
+        var authorFont = 32;
+        ctx.font = "600 " + authorFont + "px " + IMG_FONT;
+        while (ctx.measureText(authorText).width > IMG_CONTENT_W - 56 && authorFont > 22) {
+          authorFont -= 2;
+          ctx.font = "600 " + authorFont + "px " + IMG_FONT;
+        }
+        while (authorText.length > 5 && ctx.measureText(authorText).width > IMG_CONTENT_W - 56) {
+          authorText = authorText.slice(0, -2) + "…";
+        }
+        var authorW = Math.ceil(ctx.measureText(authorText).width) + 48;
+        ctx.fillStyle = "#f3f1ea";
+        roundRectPath(ctx, IMG_MARGIN, IMG_TITLE_H - 8, authorW, 46, 23);
+        ctx.fill();
+        ctx.strokeStyle = IMG_COLORS.border;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = IMG_COLORS.text;
+        ctx.textBaseline = "middle";
+        ctx.fillText(authorText, IMG_MARGIN + 24, IMG_TITLE_H + 16);
+        ctx.textBaseline = "alphabetic";
+      }
       ctx.fillStyle = IMG_COLORS.accent;
-      ctx.fillRect(IMG_MARGIN, IMG_TITLE_H - 14, IMG_CONTENT_W, 4);
+      ctx.fillRect(IMG_MARGIN, titleH - 14, IMG_CONTENT_W, 4);
 
-      var cursorY = IMG_TITLE_H;
+      var cursorY = titleH;
       opts.units.forEach(function (unit) {
         unit.draw(ctx, IMG_MARGIN, cursorY);
         cursorY += unit.height + IMG_UNIT_GAP;
@@ -2412,6 +2452,27 @@ function renderImageSheet() {
     scopeRow.appendChild(btn);
   });
   card.appendChild(scopeRow);
+
+  /* 填表人：填自己的ID昵称，生成的所有图（单联赛 / 全部 / 竞属合集）标题附近
+     都会显示「填表人：昵称」，不填就不显示；存本机浏览器，下次自动带出 */
+  var authorRow = el("div", "author-row");
+  var authorLabel = el("label", null, "填表人 ");
+  authorLabel.setAttribute("for", "author-input");
+  authorLabel.appendChild(el("span", "dim", "填你的ID / 昵称，会显示在生成图上；不填就不显示"));
+  authorRow.appendChild(authorLabel);
+  var authorInput = el("input", "author-input");
+  authorInput.type = "text";
+  authorInput.id = "author-input";
+  authorInput.maxLength = 30;
+  authorInput.placeholder = "比如你的微博ID / 游戏昵称";
+  authorInput.value = state.author || "";
+  authorInput.setAttribute("autocomplete", "nickname");
+  authorInput.addEventListener("input", function () {
+    state.author = authorInput.value;
+    saveStore();
+  });
+  authorRow.appendChild(authorInput);
+  card.appendChild(authorRow);
 
   var gen = el("button", "gen-btn",
     imageState.generating ? "生成中…" : (imageState.images.length > 0 ? "重新生成" : "生成图片"));
