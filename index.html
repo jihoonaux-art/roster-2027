@@ -126,6 +126,8 @@
   .pick .dim{color:var(--dim)}
   .heart{color:#e11d48;font-weight:700}
   .capsule .heart{font-size:13px;line-height:1}
+  .beer{font-size:.95em;line-height:1}
+  .capsule .beer{font-size:14px;line-height:1}
 
   .cp-section{margin-top:1.25rem}
   .cp-list{margin-top:.5rem;display:flex;flex-wrap:wrap;gap:.5rem}
@@ -149,6 +151,9 @@
   .picker-cp .cp-list{margin-top:.625rem}
   .pair-btn{margin-top:.75rem;width:100%;min-height:3rem;border-radius:999px;border:1.5px dashed #ec6aa8;background:color-mix(in srgb,#f9a8d4 16%,var(--surface));color:#c2185b;padding:0 1rem;font-size:.9375rem;font-weight:700}
   @media (prefers-color-scheme:dark){ .pair-btn{color:#f9a8d4} }
+  .pair-btn.friend{border-color:#34b58c;background:color-mix(in srgb,#9fe3c8 18%,var(--surface));color:#0b6e52}
+  @media (prefers-color-scheme:dark){ .pair-btn.friend{color:#7fe3c3} }
+  
 
   .pairing-bar{
     position:fixed;left:50%;transform:translateX(-50%);z-index:30;
@@ -171,7 +176,7 @@
     box-shadow:0 12px 40px rgba(0,0,0,.25);
   }
   .scope-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
-  .scope{flex:1 1 40%;min-height:2.75rem;border-radius:999px;padding:0 .75rem;font-size:.875rem;font-weight:600;background:var(--surface-alt);color:var(--dim)}
+  .scope{flex:1 1 30%;min-height:2.75rem;border-radius:999px;padding:0 .75rem;font-size:.875rem;font-weight:600;background:var(--surface-alt);color:var(--dim)}
   .scope[aria-pressed="true"]{background:var(--text);color:var(--bg)}
   .gen-btn{margin-top:.75rem;width:100%;min-height:3rem;border-radius:999px;background:var(--accent);color:var(--on-accent);padding:0 1rem;font-size:1rem;font-weight:600}
   .gen-btn:disabled{opacity:.5}
@@ -204,7 +209,7 @@
     <div class="head-row">
       <div>
         <h1>2027大名单</h1>
-        <p class="subtitle">点名字选标记颜色，可多选叠加；还能组CP、写备注，自动保存</p>
+        <p class="subtitle">点名字选标记颜色，可多选叠加；还能组CP、组友情向、写备注，自动保存</p>
       </div>
       <div class="totals" id="totals" aria-label="标记统计"></div>
     </div>
@@ -231,6 +236,8 @@
 
   <section class="cp-section" id="cp-section" aria-label="我的CP"></section>
 
+  <section class="cp-section" id="friend-section" aria-label="我的友情向"></section>
+
   <div id="table-host"></div>
 
   <section class="notes" aria-label="备注">
@@ -241,7 +248,7 @@
     <div class="notes-grid">
       <div class="note-box">
         <label for="note-cp"><span class="heart" aria-hidden="true">♥</span> CP备注</label>
-        <textarea class="note" id="note-cp" maxlength="2000" placeholder="写下你磕的CP，比如谁和谁、为什么磕、相处细节…"></textarea>
+        <textarea class="note" id="note-cp" maxlength="2000" placeholder="写下你磕的CP（友情向也可以写在这里），比如谁和谁、为什么磕、相处细节…"></textarea>
       </div>
       <div class="note-box">
         <label for="note-lei">雷点备注</label>
@@ -253,7 +260,7 @@
 
   <footer>
     <p>KPL 18队、K甲 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
-    <p>标记、CP配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片是横版属性图，下方会附上CP列表和备注。</p>
+    <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片是横版属性图，下方会附上CP、友情向列表和备注。合集图只算主担、副担和雷区，CP自己写在CP备注里。</p>
     <div class="foot-actions" id="foot-actions"></div>
   </footer>
 </main>
@@ -346,6 +353,7 @@ var MARK_DEFS = [
   { state:"aiguo",    label:"爱过",       bg:"#a8d8f0", fg:"#14506e", border:"#84c3e4" },
   { state:"youdan",   label:"友担",       bg:"#f2cf9e", fg:"#7c4d10", border:"#e3b978" },
   { state:"kecp",     label:"磕CP",       bg:"#f9a8d4", fg:"#6d0f3c", border:"#ec6aa8", heart:true },
+  { state:"youqing",  label:"友情向",     bg:"#9fe3c8", fg:"#0b4f3a", border:"#4fc493", beer:true },
   { state:"yanfen",   label:"厌粉",       bg:"#c3aef0", fg:"#3d2a6e", border:"#a98fe0" },
   { state:"leiqu",    label:"雷区",       bg:"#4a5568", fg:"#ffffff", border:"#4a5568" },
   { state:"cailezui", label:"菜了嘴",     bg:"#2e7d6b", fg:"#ffffff", border:"#2e7d6b" },
@@ -392,16 +400,49 @@ function cpColor(index) {
 }
 /* 给新的一对挑颜色编号：用最小的空编号，并避开与现存配对完全相同的底色。
    删除某一对后再组新对，拿到的也是空编号，不会和现存的对撞色。 */
-function nextCpColorIndex(pairs) {
+function nextColorIndex(pairs, colorFn) {
   var usedIndex = {}, usedBg = {};
   pairs.forEach(function (pair) {
     usedIndex[pair.c] = true;
-    usedBg[cpColor(pair.c).bg] = true;
+    usedBg[colorFn(pair.c).bg] = true;
   });
   var i = 0;
-  while (usedIndex[i] || usedBg[cpColor(i).bg]) i += 1;
+  while (usedIndex[i] || usedBg[colorFn(i).bg]) i += 1;
   return i;
 }
+function nextCpColorIndex(pairs) { return nextColorIndex(pairs, cpColor); }
+
+/* 友情向配对的清爽色：薄荷、青、天蓝、嫩绿一类，和CP的粉色系分开，
+   再配🍺（CP是红色小爱心♥），一眼能分清。同样每一对一个颜色、
+   不限量：第13对起按黄金角在清爽色相区间（60°–300°，避开粉红）自动生成。 */
+var FRIEND_COLORS = [
+  { bg:"#9fe3c8", border:"#4fc493", fg:"#0b4f3a" },
+  { bg:"#a5d8f5", border:"#5fa8dc", fg:"#0f4066" },
+  { bg:"#cdeeb0", border:"#93c95e", fg:"#37520d" },
+  { bg:"#8fe0e0", border:"#45b8b8", fg:"#0d4a4a" },
+  { bg:"#b8c8f8", border:"#7f97e0", fg:"#1e3266" },
+  { bg:"#d8f0a0", border:"#a8cc52", fg:"#42520d" },
+  { bg:"#a0e8d8", border:"#52c4a8", fg:"#0b4f42" },
+  { bg:"#c0b8f0", border:"#9488d8", fg:"#332266" },
+  { bg:"#f0e8a0", border:"#d0bc4a", fg:"#5c4f00" },
+  { bg:"#98dcc0", border:"#4cb88c", fg:"#0b4a33" },
+  { bg:"#a8e0f0", border:"#5cb0cc", fg:"#0f4455" },
+  { bg:"#c8e8b8", border:"#8cc474", fg:"#2e521e" }
+];
+function friendColor(index) {
+  var i = parseInt(index, 10);
+  if (isNaN(i) || i < 0) i = 0;
+  if (i < FRIEND_COLORS.length) return FRIEND_COLORS[i];
+  var k = i - FRIEND_COLORS.length;
+  var hue = 60 + ((k * 137.50776405003785) % 240);
+  var sat = 52 + 26 * (((k + 1) * 0.7548776662466927) % 1);
+  var light = 72 + 14 * (((k + 1) * 0.6180339887498949) % 1);
+  function hsl(h, s, l) {
+    return "hsl(" + h.toFixed(2) + "," + s.toFixed(1) + "%," + l.toFixed(1) + "%)";
+  }
+  return { bg: hsl(hue, sat, light), border: hsl(hue, 55, 48), fg: hsl(hue, 55, 20) };
+}
+function nextFriendColorIndex(pairs) { return nextColorIndex(pairs, friendColor); }
 var PERSON_BY_KEY = {};
 PEOPLE.forEach(function (person) { PERSON_BY_KEY[person.key] = person; });
 function markLabel(state) {
@@ -436,7 +477,7 @@ function segmentedBackground(defs) {
    已有的标记原样保留、不丢。 */
 var STORAGE_KEY = "roster-2027-marks-v2";
 function loadStore() {
-  var empty = { marks: {}, cps: [], notes: { cp: "", lei: "" } };
+  var empty = { marks: {}, cps: [], friends: [], notes: { cp: "", lei: "" } };
   try {
     var raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -447,31 +488,35 @@ function loadStore() {
           var list = normalizeMarkList(parsed.marks[key]);
           if (list.length > 0) clean[key] = list;
         });
-        var cps = [];
-        var seenPair = {};
-        if (Array.isArray(parsed.cps)) {
-          parsed.cps.forEach(function (pair) {
-            if (!pair || !PERSON_BY_KEY[pair.a] || !PERSON_BY_KEY[pair.b] || pair.a === pair.b) return;
-            var id = [pair.a, pair.b].sort().join("||");
-            if (seenPair[id]) return;
-            seenPair[id] = true;
-            var c = parseInt(pair.c, 10);
-            /* 颜色编号不限量，原样保留；旧版超过12对时颜色会重复，
-               这里把无效或与已有配对撞色的编号自动换成新的不重复颜色，
-               前12对的固定颜色不受影响，配对本身不丢。 */
-            var duplicate = !isNaN(c) && c >= 0 && cps.some(function (item) {
-              return item.c === c || cpColor(item.c).bg === cpColor(c).bg;
+        /* 颜色编号不限量，原样保留；无效或与已有配对撞色的编号自动换成
+           新的不重复颜色，前12对的固定颜色不受影响，配对本身不丢。
+           旧版数据没有 friends（友情向）时按空处理，已有标记和CP不丢。 */
+        function cleanPairs(raw, colorFn) {
+          var out = [], seenPair = {};
+          if (Array.isArray(raw)) {
+            raw.forEach(function (pair) {
+              if (!pair || !PERSON_BY_KEY[pair.a] || !PERSON_BY_KEY[pair.b] || pair.a === pair.b) return;
+              var id = [pair.a, pair.b].sort().join("||");
+              if (seenPair[id]) return;
+              seenPair[id] = true;
+              var c = parseInt(pair.c, 10);
+              var duplicate = !isNaN(c) && c >= 0 && out.some(function (item) {
+                return item.c === c || colorFn(item.c).bg === colorFn(c).bg;
+              });
+              if (isNaN(c) || c < 0 || duplicate) c = nextColorIndex(out, colorFn);
+              out.push({ a: pair.a, b: pair.b, c: c });
             });
-            if (isNaN(c) || c < 0 || duplicate) c = nextCpColorIndex(cps);
-            cps.push({ a: pair.a, b: pair.b, c: c });
-          });
+          }
+          return out;
         }
+        var cps = cleanPairs(parsed.cps, cpColor);
+        var friends = cleanPairs(parsed.friends, friendColor);
         var notes = { cp: "", lei: "" };
         if (parsed.notes && typeof parsed.notes === "object") {
           if (typeof parsed.notes.cp === "string") notes.cp = parsed.notes.cp.slice(0, 2000);
           if (typeof parsed.notes.lei === "string") notes.lei = parsed.notes.lei.slice(0, 2000);
         }
-        return { marks: clean, cps: cps, notes: notes };
+        return { marks: clean, cps: cps, friends: friends, notes: notes };
       }
     }
   } catch (e) { /* 隐私模式等读不到时从未标记开始 */ }
@@ -482,7 +527,7 @@ function saveStore(data) {
   var src = data || state;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      seeded: true, marks: src.marks, cps: src.cps, notes: src.notes
+      seeded: true, marks: src.marks, cps: src.cps, friends: src.friends || [], notes: src.notes
     }));
   } catch (e) { /* 存不下时本次打开内仍然可用 */ }
 }
@@ -497,10 +542,11 @@ var state = {
   notice: "",
   confirmClear: false,
   selected: null,      /* 正在选色的人 */
-  pairing: null,       /* 正在给谁选CP另一半 */
+  pairing: null,       /* 正在给谁选另一半（kind: cp | friend） */
   pairingMsg: "",
   marks: initialStore.marks,
   cps: initialStore.cps,
+  friends: initialStore.friends || [],
   notes: initialStore.notes
 };
 
@@ -508,6 +554,10 @@ var state = {
 function pairsFor(key) {
   return state.cps.filter(function (pair) { return pair.a === key || pair.b === key; });
 }
+function friendPairsFor(key) {
+  return state.friends.filter(function (pair) { return pair.a === key || pair.b === key; });
+}
+function anyPairFor(key) { return pairsFor(key).length > 0 || friendPairsFor(key).length > 0; }
 function partnerKey(pair, key) { return pair.a === key ? pair.b : pair.a; }
 function personName(key) {
   var person = PERSON_BY_KEY[key];
@@ -518,33 +568,52 @@ function personName(key) {
 function capsuleInfo(key) {
   var list = normalizeMarkList(state.marks[key]);
   var pairs = pairsFor(key);
+  var friendPairs = friendPairsFor(key);
   var defs = [];
   list.forEach(function (mark) {
     if (mark === "kecp" && pairs.length > 0) return;
+    if (mark === "youqing" && friendPairs.length > 0) return;
     defs.push(MARK_BY_STATE[mark]);
   });
   pairs.forEach(function (pair) {
     var color = cpColor(pair.c);
     defs.push({ state: "cp", label: "磕CP", bg: color.bg, fg: color.fg, border: color.border, heart: true });
   });
-  var hearts = 0;
-  defs.forEach(function (def) { if (def.heart) hearts += 1; });
-  return { list: list, pairs: pairs, defs: defs, hearts: Math.min(hearts, 3) };
+  friendPairs.forEach(function (pair) {
+    var color = friendColor(pair.c);
+    defs.push({ state: "friend", label: "友情向", bg: color.bg, fg: color.fg, border: color.border, beer: true });
+  });
+  var hearts = 0, beers = 0;
+  defs.forEach(function (def) {
+    if (def.heart) hearts += 1;
+    if (def.beer || def.star) beers += 1;
+  });
+  return { list: list, pairs: pairs, friendPairs: friendPairs, defs: defs,
+           hearts: Math.min(hearts, 3), beers: Math.min(beers, 3) };
 }
 function personStatusLabel(key) {
   var info = capsuleInfo(key);
   var labels = [];
   info.list.forEach(function (mark) {
     if (mark === "kecp" && info.pairs.length > 0) return;
+    if (mark === "youqing" && info.friendPairs.length > 0) return;
     labels.push(markLabel(mark));
   });
   info.pairs.forEach(function (pair) {
     labels.push("磕CP（与" + personName(partnerKey(pair, key)) + "一对）");
   });
+  info.friendPairs.forEach(function (pair) {
+    labels.push("友情向（与" + personName(partnerKey(pair, key)) + "一对）");
+  });
   return labels.length > 0 ? labels.join("、") : "未标记";
 }
 function heartSpan() {
   var span = el("span", "heart", "♥");
+  span.setAttribute("aria-hidden", "true");
+  return span;
+}
+function beerSpan() {
+  var span = el("span", "beer", "🍺");
   span.setAttribute("aria-hidden", "true");
   return span;
 }
@@ -566,7 +635,8 @@ function computeCounts() {
   PEOPLE.forEach(function (person) {
     var list = normalizeMarkList(state.marks[person.key]);
     var paired = pairsFor(person.key).length > 0;
-    if (list.length === 0 && !paired) return;
+    var friendPaired = friendPairsFor(person.key).length > 0;
+    if (list.length === 0 && !paired && !friendPaired) return;
     byLeague[person.league].marked += 1;
     var inScope = scope === "all" || person.league === scope;
     list.forEach(function (mark) {
@@ -574,9 +644,12 @@ function computeCounts() {
       if (mark === "cross") byLeague[person.league].cross += 1;
       if (inScope) byState[mark] = (byState[mark] || 0) + 1;
     });
-    /* 组了CP的人也算磕CP，图例计数和筛选都带上 */
+    /* 组了CP的人也算磕CP、组了友情向的人也算友情向，图例计数和筛选都带上 */
     if (paired && list.indexOf("kecp") === -1 && inScope) {
       byState.kecp = (byState.kecp || 0) + 1;
+    }
+    if (friendPaired && list.indexOf("youqing") === -1 && inScope) {
+      byState.youqing = (byState.youqing || 0) + 1;
     }
   });
   return { byLeague: byLeague, byState: byState };
@@ -593,10 +666,13 @@ function visibleTeams() {
       var key = personKey(team.league, team.name, position, name);
       var list = normalizeMarkList(state.marks[key]);
       var paired = pairsFor(key).length > 0;
-      if (state.filter === "marked" && list.length === 0 && !paired) return false;
-      if (state.filter === "none" && (list.length > 0 || paired)) return false;
+      var friendPaired = friendPairsFor(key).length > 0;
+      if (state.filter === "marked" && list.length === 0 && !paired && !friendPaired) return false;
+      if (state.filter === "none" && (list.length > 0 || paired || friendPaired)) return false;
       if (state.filter !== "all" && state.filter !== "marked" && state.filter !== "none" &&
-          list.indexOf(state.filter) === -1 && !(state.filter === "kecp" && paired)) return false;
+          list.indexOf(state.filter) === -1 &&
+          !(state.filter === "kecp" && paired) &&
+          !(state.filter === "youqing" && friendPaired)) return false;
       if (isSearching && !teamMatches && name.toLowerCase().indexOf(q) === -1) return false;
       return true;
     }
@@ -623,9 +699,10 @@ function capsule(team, position, name, compact) {
   var btn = el("button", "capsule" + (compact ? " compact" : "") + (defs.length > 1 ? " multi" : ""));
   btn.type = "button";
   if (state.pairing && state.pairing.key !== key) {
-    btn.setAttribute("aria-label", "点一下把" + team.name + position + name + "和" + state.pairing.name + "组CP");
+    btn.setAttribute("aria-label", "点一下把" + team.name + position + name + "和" + state.pairing.name +
+      (state.pairing.kind === "friend" ? "组友情向" : "组CP"));
   } else {
-    btn.setAttribute("aria-label", team.name + position + name + "，" + personStatusLabel(key) + "，点开选标记颜色（可多选）或组CP");
+    btn.setAttribute("aria-label", team.name + position + name + "，" + personStatusLabel(key) + "，点开选标记颜色（可多选）、组CP或组友情向");
   }
   if (defs.length === 1) {
     btn.style.backgroundColor = defs[0].bg;
@@ -633,6 +710,7 @@ function capsule(team, position, name, compact) {
     btn.style.borderColor = defs[0].border;
     if (defs[0].symbol) btn.appendChild(el("span", "sym", defs[0].symbol));
     for (var h = 0; h < info.hearts; h += 1) btn.appendChild(heartSpan());
+    for (var b = 0; b < info.beers; b += 1) btn.appendChild(beerSpan());
     btn.appendChild(el("span", "nm", name));
   } else if (defs.length > 1) {
     /* 多个标记：胶囊底色按颜色等宽分段，名字放在奶白小胶囊上保证看得清，
@@ -648,6 +726,7 @@ function capsule(team, position, name, compact) {
       }
     });
     for (var h2 = 0; h2 < info.hearts; h2 += 1) pill.appendChild(heartSpan());
+    for (var b2 = 0; b2 < info.beers; b2 += 1) pill.appendChild(beerSpan());
     pill.appendChild(el("span", "nm", name));
     btn.appendChild(pill);
   } else {
@@ -661,63 +740,81 @@ function capsule(team, position, name, compact) {
   return btn;
 }
 
-/* 「我的CP」列表：每一对一个颜色，带红色小爱心，可删除 */
-function cpChip(pair, withDelete) {
-  var color = cpColor(pair.c);
+/* 「我的CP」/「我的友情向」列表：每一对一个颜色，CP带红色小爱心♥、
+   友情向带🍺，都可以删除 */
+function pairKindLabel(kind) { return kind === "friend" ? "友情向" : "CP"; }
+function pairListOf(kind) { return kind === "friend" ? state.friends : state.cps; }
+function pairColorOf(kind, index) { return kind === "friend" ? friendColor(index) : cpColor(index); }
+function pairIconSpan(kind) { return kind === "friend" ? beerSpan() : heartSpan(); }
+function cpChip(pair, withDelete, kind) {
+  kind = kind || "cp";
+  var color = pairColorOf(kind, pair.c);
   var a = PERSON_BY_KEY[pair.a], b = PERSON_BY_KEY[pair.b];
   var chip = el("span", "cp-chip");
   chip.style.backgroundColor = color.bg;
   chip.style.borderColor = color.border;
   chip.style.color = color.fg;
-  chip.appendChild(heartSpan());
+  chip.appendChild(pairIconSpan(kind));
   chip.appendChild(el("span", null, a.name));
   chip.appendChild(el("span", "team", a.team));
   chip.appendChild(el("span", "x", "×"));
   chip.appendChild(el("span", null, b.name));
   chip.appendChild(el("span", "team", b.team));
-  chip.appendChild(heartSpan());
+  chip.appendChild(pairIconSpan(kind));
   if (withDelete) {
     var del = el("button", "cp-del", "✕");
     del.type = "button";
-    del.setAttribute("aria-label", "删除" + a.name + "和" + b.name + "这对CP");
-    del.addEventListener("click", function () { deletePair(pair); });
+    del.setAttribute("aria-label", "删除" + a.name + "和" + b.name + "这对" + pairKindLabel(kind));
+    del.addEventListener("click", function () { deletePair(pair, kind); });
     chip.appendChild(del);
   }
   return chip;
 }
-function renderCpList() {
-  var host = document.getElementById("cp-section");
+function renderPairSection(hostId, kind) {
+  var host = document.getElementById(hostId);
   host.textContent = "";
+  var pairs = pairListOf(kind);
   var head = el("div", "legend-head");
   var h2 = el("h2");
-  h2.appendChild(heartSpan());
-  h2.appendChild(document.createTextNode(" 我的CP"));
+  h2.appendChild(pairIconSpan(kind));
+  h2.appendChild(document.createTextNode(kind === "friend" ? " 我的友情向" : " 我的CP"));
   head.appendChild(h2);
   head.appendChild(el("span", null,
-    state.cps.length > 0
-      ? state.cps.length + " 对 · 每一对一个颜色，颜色不限量、不会重复"
+    pairs.length > 0
+      ? pairs.length + " 对 · 每一对一个颜色，颜色不限量、不会重复"
       : "每一对自动换一个颜色，颜色不限量、不会重复"));
   host.appendChild(head);
-  if (state.cps.length === 0) {
-    host.appendChild(el("p", "cp-empty",
-      "还没组CP：点一个人的名字，在面板下面点「和另一个人组CP」，再去名单里点另一个人就行。跨战队、跨联赛都可以，两个人会变成同一对的颜色、带红色小爱心。"));
+  if (pairs.length === 0) {
+    host.appendChild(el("p", "cp-empty", kind === "friend"
+      ? "还没组友情向：点一个人的名字，在面板下面点「和另一个人组友情向」，再去名单里点另一个人就行。跨战队、跨联赛都可以，两个人会变成同一对的清爽色、带🍺。"
+      : "还没组CP：点一个人的名字，在面板下面点「和另一个人组CP」，再去名单里点另一个人就行。跨战队、跨联赛都可以，两个人会变成同一对的颜色、带红色小爱心。"));
   } else {
     var list = el("div", "cp-list");
-    state.cps.forEach(function (pair) { list.appendChild(cpChip(pair, true)); });
+    pairs.forEach(function (pair) { list.appendChild(cpChip(pair, true, kind)); });
     host.appendChild(list);
   }
 }
-function deletePair(pair) {
-  state.cps = state.cps.filter(function (item) { return item !== pair; });
+function renderCpList() {
+  renderPairSection("cp-section", "cp");
+  renderPairSection("friend-section", "friend");
+}
+function deletePair(pair, kind) {
+  kind = kind || "cp";
+  if (kind === "friend") {
+    state.friends = state.friends.filter(function (item) { return item !== pair; });
+  } else {
+    state.cps = state.cps.filter(function (item) { return item !== pair; });
+  }
   saveStore();
-  state.notice = "已删除 " + personName(pair.a) + " × " + personName(pair.b) + " 这对CP";
+  state.notice = "已删除 " + personName(pair.a) + " × " + personName(pair.b) + " 这对" + pairKindLabel(kind);
   render();
   if (state.selected) renderPicker();
 }
 
-/* 组CP流程：先在某人的面板里点「组CP」，再点名单里的另一个人 */
-function startPairing(person) {
-  state.pairing = person;
+/* 组CP / 组友情向流程：先在某人的面板里点对应按钮，再点名单里的另一个人 */
+function startPairing(person, kind) {
+  state.pairing = { key: person.key, league: person.league, team: person.team,
+                    position: person.position, name: person.name, kind: kind || "cp" };
   state.pairingMsg = "";
   state.selected = null;
   state.notice = "";
@@ -734,27 +831,30 @@ function cancelPairing() {
 function completePairing(otherKey) {
   var first = state.pairing;
   if (!first) return;
+  var kind = first.kind || "cp";
+  var label = pairKindLabel(kind);
   if (otherKey === first.key) {
-    state.pairingMsg = "不能和自己组CP哦，换一个人点";
+    state.pairingMsg = "不能和自己组" + label + "哦，换一个人点";
     renderPairingBar();
     return;
   }
-  var exists = state.cps.some(function (pair) {
+  var pairs = pairListOf(kind);
+  var exists = pairs.some(function (pair) {
     return (pair.a === first.key && pair.b === otherKey) ||
            (pair.a === otherKey && pair.b === first.key);
   });
   state.pairing = null;
   state.pairingMsg = "";
   if (exists) {
-    state.notice = first.name + " 和 " + personName(otherKey) + " 已经是一对啦";
+    state.notice = first.name + " 和 " + personName(otherKey) + " 已经是一对" + label + "啦";
   } else {
-    /* 颜色不限量：挑一个没被现存配对占用的编号，第13对起自动生成新颜色，
+    /* 颜色不限量：挑一个没被同类现存配对占用的编号，第13对起自动生成新颜色，
        删除过某一对时复用空编号，也不会和现存的对撞色 */
-    var colorIndex = nextCpColorIndex(state.cps);
-    state.cps.push({ a: first.key, b: otherKey, c: colorIndex });
+    var colorIndex = kind === "friend" ? nextFriendColorIndex(pairs) : nextCpColorIndex(pairs);
+    pairs.push({ a: first.key, b: otherKey, c: colorIndex });
     saveStore();
-    state.notice = "♥ " + first.name + " × " + personName(otherKey) +
-      " 组好啦，两个人都是这一对的颜色，在「我的CP」里能看到";
+    state.notice = (kind === "friend" ? "🍺 " : "♥ ") + first.name + " × " + personName(otherKey) +
+      " 组好啦，两个人都是这一对的颜色，在「我的" + label + "」里能看到";
   }
   render();
   renderPairingBar();
@@ -766,9 +866,10 @@ function renderPairingBar() {
   var bar = el("div", "pairing-bar");
   bar.setAttribute("role", "status");
   var text = el("span");
-  text.appendChild(heartSpan());
+  text.appendChild(pairIconSpan(state.pairing.kind || "cp"));
   text.appendChild(document.createTextNode(
-    state.pairingMsg || ("给「" + state.pairing.name + "」选CP另一半：点名单里另一个人的名字（可切联赛、用搜索）")));
+    state.pairingMsg || ("给「" + state.pairing.name + "」选" + pairKindLabel(state.pairing.kind || "cp") +
+      "另一半：点名单里另一个人的名字（可切联赛、用搜索）")));
   bar.appendChild(text);
   var cancel = el("button", "pairing-cancel", "取消");
   cancel.type = "button";
@@ -851,7 +952,7 @@ function render() {
     btn.type = "button";
     btn.setAttribute("aria-pressed", String(active));
     btn.setAttribute("aria-label", "只看" + def.label + "，共 " + count + " 人");
-    var swatch = el("span", "swatch", def.symbol || (def.heart ? "♥" : ""));
+    var swatch = el("span", "swatch", def.symbol || (def.heart ? "♥" : (def.beer ? "🍺" : "")));
     swatch.setAttribute("aria-hidden", "true");
     swatch.style.backgroundColor = def.bg;
     swatch.style.color = def.heart ? HEART_COLOR : def.fg;
@@ -896,7 +997,7 @@ function render() {
       var teamMarked = 0;
       PEOPLE.forEach(function (person) {
         if (person.league === team.league && person.team === team.name &&
-            (state.marks[person.key] || pairsFor(person.key).length > 0)) teamMarked += 1;
+            (state.marks[person.key] || anyPairFor(person.key))) teamMarked += 1;
       });
       if (teamMarked > 0) nameCell.appendChild(el("div", "team-marked", "已标 " + teamMarked));
       section.appendChild(nameCell);
@@ -929,15 +1030,16 @@ function renderFootActions() {
   host.appendChild(download);
 
   if (state.confirmClear) {
-    host.appendChild(el("span", "confirm-text", "真的清空全部标记和CP配对吗？备注会保留。"));
+    host.appendChild(el("span", "confirm-text", "真的清空全部标记、CP和友情向配对吗？备注会保留。"));
     var yes = el("button", "btn auto danger", "清空");
     yes.type = "button";
     yes.addEventListener("click", function () {
       state.marks = {};
       state.cps = [];
+      state.friends = [];
       saveStore();
       state.confirmClear = false;
-      state.notice = "标记和CP配对都清空啦，备注还留着，可以重新涂颜色";
+      state.notice = "标记、CP和友情向配对都清空啦，备注还留着，可以重新涂颜色";
       render();
     });
     host.appendChild(yes);
@@ -946,7 +1048,7 @@ function renderFootActions() {
     no.addEventListener("click", function () { state.confirmClear = false; render(); });
     host.appendChild(no);
   } else {
-    var clear = el("button", "link-btn", "清空全部标记和CP配对");
+    var clear = el("button", "link-btn", "清空全部标记、CP和友情向配对");
     clear.type = "button";
     clear.addEventListener("click", function () { state.confirmClear = true; render(); });
     host.appendChild(clear);
@@ -978,15 +1080,23 @@ function buildCopyText() {
   function label(key, name) {
     var list = normalizeMarkList(state.marks[key]);
     var pairs = pairsFor(key);
-    if (list.length === 0 && pairs.length === 0) return "○" + name;
+    var friendPairs = friendPairsFor(key);
+    if (list.length === 0 && pairs.length === 0 && friendPairs.length === 0) return "○" + name;
     var symbols = "", attrs = [];
     list.forEach(function (mark) {
       var def = MARK_BY_STATE[mark];
       if (def.symbol) symbols += def.symbol;
-      else if (!(mark === "kecp" && pairs.length > 0)) attrs.push(def.label);
+      else if (mark === "kecp" && pairs.length > 0) return;
+      else if (mark === "youqing" && friendPairs.length > 0) return;
+      else attrs.push((def.heart ? "♥" : (def.beer ? "🍺" : "")) + def.label);
     });
     if (pairs.length > 0) {
       attrs.push("♥磕CP·与" + pairs.map(function (pair) {
+        return personName(partnerKey(pair, key));
+      }).join("、"));
+    }
+    if (friendPairs.length > 0) {
+      attrs.push("🍺友情向·与" + friendPairs.map(function (pair) {
         return personName(partnerKey(pair, key));
       }).join("、"));
     }
@@ -1019,6 +1129,14 @@ function buildCopyText() {
     state.cps.forEach(function (pair) {
       var a = PERSON_BY_KEY[pair.a], b = PERSON_BY_KEY[pair.b];
       lines.push("♥ " + a.name + "（" + a.team + "） × " + b.name + "（" + b.team + "） ♥");
+    });
+    lines.push("");
+  }
+  if (state.friends.length > 0) {
+    lines.push("【我的友情向】");
+    state.friends.forEach(function (pair) {
+      var a = PERSON_BY_KEY[pair.a], b = PERSON_BY_KEY[pair.b];
+      lines.push("🍺 " + a.name + "（" + a.team + "） × " + b.name + "（" + b.team + "） 🍺");
     });
     lines.push("");
   }
@@ -1115,32 +1233,39 @@ function renderPicker() {
     btn.style.borderColor = def.border;
     if (def.symbol) btn.appendChild(el("span", null, def.symbol));
     if (def.heart) btn.appendChild(heartSpan());
+    if (def.beer) btn.appendChild(beerSpan());
     btn.appendChild(el("span", null, def.label));
     btn.addEventListener("click", function () { pickMark(def.state); });
     grid.appendChild(btn);
   });
   sheet.appendChild(grid);
 
-  /* CP配对区 */
-  var cpBox = el("div", "picker-cp");
-  var cpTitle = el("h3");
-  cpTitle.appendChild(heartSpan());
-  cpTitle.appendChild(document.createTextNode(" CP配对"));
-  cpBox.appendChild(cpTitle);
-  var myPairs = pairsFor(person.key);
-  if (myPairs.length > 0) {
-    var pairList = el("div", "cp-list");
-    myPairs.forEach(function (pair) { pairList.appendChild(cpChip(pair, true)); });
-    cpBox.appendChild(pairList);
-  }
-  var pairBtn = el("button", "pair-btn",
-    myPairs.length > 0 ? "＋ 再和另一个人组CP" : "＋ 和另一个人组CP");
-  pairBtn.type = "button";
-  pairBtn.addEventListener("click", function () { startPairing(person); });
-  cpBox.appendChild(pairBtn);
-  cpBox.appendChild(el("p", "hint2",
-    "点完再去名单里点另一个人，跨战队、跨联赛都可以；每一对自动换一个颜色，两个人都是这一对的颜色、带红色小爱心。颜色不限量，磕再多对也不会重复。"));
-  sheet.appendChild(cpBox);
+  /* CP配对区 + 友情向配对区：两个入口分开，CP粉色♥、友情向清爽色🍺 */
+  [["cp", "CP配对", "和另一个人组CP",
+    "点完再去名单里点另一个人，跨战队、跨联赛都可以；每一对自动换一个颜色，两个人都是这一对的颜色、带红色小爱心。颜色不限量，磕再多对也不会重复。"],
+   ["friend", "友情向配对", "和另一个人组友情向",
+    "喜欢友情向的标这里：点完再去名单里点另一个人，跨战队、跨联赛都可以；每一对自动换一个清爽色，两个人都是这一对的颜色、带🍺。颜色不限量，组再多对也不会重复。"]
+  ].forEach(function (cfg) {
+    var kind = cfg[0];
+    var box = el("div", "picker-cp");
+    var title = el("h3");
+    title.appendChild(pairIconSpan(kind));
+    title.appendChild(document.createTextNode(" " + cfg[1]));
+    box.appendChild(title);
+    var myPairs = kind === "friend" ? friendPairsFor(person.key) : pairsFor(person.key);
+    if (myPairs.length > 0) {
+      var pairList = el("div", "cp-list");
+      myPairs.forEach(function (pair) { pairList.appendChild(cpChip(pair, true, kind)); });
+      box.appendChild(pairList);
+    }
+    var pairBtn = el("button", "pair-btn" + (kind === "friend" ? " friend" : ""),
+      (myPairs.length > 0 ? "＋ 再" : "＋ ") + cfg[2]);
+    pairBtn.type = "button";
+    pairBtn.addEventListener("click", function () { startPairing(person, kind); });
+    box.appendChild(pairBtn);
+    box.appendChild(el("p", "hint2", cfg[3]));
+    sheet.appendChild(box);
+  });
 
   overlay.appendChild(sheet);
   host.appendChild(overlay);
@@ -1284,11 +1409,12 @@ function generateLeagueImage(league) {
           .map(function (def) { return { ch: def.symbol, fg: def.fg }; });
         var width = measure.measureText(name).width;
         symbols.forEach(function (sym) { width += measure.measureText(sym.ch).width + 10; });
-        width += info.hearts * 40;
+        width += info.hearts * 40 + info.beers * 48;
         return {
           name: name,
           symbols: symbols,
           hearts: info.hearts,
+          beers: info.beers || 0,
           width: Math.ceil(width) + capsulePadX * 2,
           defs: defs,
           bg: defs.length === 1 ? defs[0].bg : IMG_COLORS.surface,
@@ -1322,10 +1448,19 @@ function generateLeagueImage(league) {
 
       var tableH = headerH + rows.reduce(function (sum, row) { return sum + row.height; }, 0) + tablePad;
 
-      /* 图下方附区：涉及本联赛选手的CP对 + CP备注 / 雷点备注 */
-      var leaguePairs = state.cps.filter(function (pair) {
-        return PERSON_BY_KEY[pair.a].league === league || PERSON_BY_KEY[pair.b].league === league;
-      });
+      /* 图下方附区：涉及本联赛选手的CP对、友情向对 + CP备注 / 雷点备注 */
+      function pairsInLeague(list) {
+        return list.filter(function (pair) {
+          return PERSON_BY_KEY[pair.a].league === league || PERSON_BY_KEY[pair.b].league === league;
+        });
+      }
+      var leaguePairSections = [
+        { kind: "cp", title: "我的CP", pairs: pairsInLeague(state.cps) },
+        { kind: "friend", title: "我的友情向", pairs: pairsInLeague(state.friends) }
+      ].filter(function (section) { return section.pairs.length > 0; });
+      var leaguePairCount = leaguePairSections.reduce(function (sum, section) {
+        return sum + section.pairs.length;
+      }, 0);
       var noteCp = state.notes.cp.trim();
       var noteLei = state.notes.lei.trim();
       var extraInnerW = W - margin * 2 - 80;
@@ -1353,11 +1488,14 @@ function generateLeagueImage(league) {
       var noteCpLines = noteCp ? wrapLines(noteCp, noteColW, noteFont) : [];
       var noteLeiLines = noteLei ? wrapLines(noteLei, noteColW, noteFont) : [];
       var extraH = 0;
-      if (leaguePairs.length > 0 || noteCp || noteLei) {
+      if (leaguePairCount > 0 || noteCp || noteLei) {
         extraH = 80;
-        if (leaguePairs.length > 0) extraH += 64 + leaguePairs.length * 72;
+        leaguePairSections.forEach(function (section, i) {
+          if (i > 0) extraH += 36;
+          extraH += 64 + section.pairs.length * 72;
+        });
         if (noteCp || noteLei) {
-          if (leaguePairs.length > 0) extraH += 36;
+          if (leaguePairCount > 0) extraH += 36;
           extraH += 58 + Math.max(noteCpLines.length, noteLeiLines.length) * 50;
         }
       }
@@ -1397,7 +1535,8 @@ function generateLeagueImage(league) {
       leagueKeys.forEach(function (key) {
         var list = normalizeMarkList(marks[key]);
         var paired = pairsFor(key).length > 0;
-        if (list.length === 0 && !paired) return;
+        var friendPaired = friendPairsFor(key).length > 0;
+        if (list.length === 0 && !paired && !friendPaired) return;
         markedCount += 1;
         list.forEach(function (mark) {
           if (mark === "check") checkCount += 1;
@@ -1405,6 +1544,7 @@ function generateLeagueImage(league) {
           counts[mark] = (counts[mark] || 0) + 1;
         });
         if (paired && list.indexOf("kecp") === -1) counts.kecp = (counts.kecp || 0) + 1;
+        if (friendPaired && list.indexOf("youqing") === -1) counts.youqing = (counts.youqing || 0) + 1;
       });
       ctx.font = "500 38px " + IMG_FONT;
       ctx.fillStyle = IMG_COLORS.dim;
@@ -1465,7 +1605,7 @@ function generateLeagueImage(league) {
         }
         /* 符号、红色小爱心、名字依次排，整体居中 */
         ctx.font = "500 36px " + IMG_FONT;
-        var contentW = ctx.measureText(capsule.name).width + capsule.hearts * 40;
+        var contentW = ctx.measureText(capsule.name).width + capsule.hearts * 40 + (capsule.beers || 0) * 48;
         capsule.symbols.forEach(function (sym) {
           contentW += ctx.measureText(sym.ch).width + 10;
         });
@@ -1481,6 +1621,12 @@ function generateLeagueImage(league) {
         for (var hi = 0; hi < capsule.hearts; hi += 1) {
           drawHeart(ctx, cursorX + 16, centerY, 30, HEART_COLOR);
           cursorX += 40;
+        }
+        for (var bi = 0; bi < (capsule.beers || 0); bi += 1) {
+          ctx.font = "34px " + IMG_FONT;
+          ctx.fillText("🍺", cursorX, centerY + 2);
+          ctx.font = "500 36px " + IMG_FONT;
+          cursorX += 48;
         }
         ctx.fillStyle = capsule.fg;
         ctx.fillText(capsule.name, cursorX, centerY + 2);
@@ -1559,6 +1705,13 @@ function generateLeagueImage(league) {
         ctx.stroke();
         if (def.heart) {
           drawHeart(ctx, legendX + 86, y + 24, 32, HEART_COLOR);
+        } else if (def.beer) {
+          ctx.font = "36px " + IMG_FONT;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("🍺", legendX + 86, y + 25);
+          ctx.textAlign = "left";
+          ctx.textBaseline = "alphabetic";
         } else if (def.symbol) {
           ctx.fillStyle = def.fg;
           ctx.font = "700 34px " + IMG_FONT;
@@ -1596,34 +1749,53 @@ function generateLeagueImage(league) {
         ctx.stroke();
         var cursorY = extraY + 40;
         var innerX = margin + 40;
-        if (leaguePairs.length > 0) {
-          drawHeart(ctx, innerX + 18, cursorY + 22, 34, HEART_COLOR);
+        leaguePairSections.forEach(function (section, sectionIndex) {
+          if (sectionIndex > 0) cursorY += 36;
+          if (section.kind === "friend") {
+            ctx.font = "38px " + IMG_FONT;
+            ctx.textBaseline = "middle";
+            ctx.fillText("🍺", innerX, cursorY + 24);
+            ctx.textBaseline = "alphabetic";
+          } else {
+            drawHeart(ctx, innerX + 18, cursorY + 22, 34, HEART_COLOR);
+          }
           ctx.fillStyle = IMG_COLORS.text;
           ctx.font = "700 40px " + IMG_FONT;
-          ctx.fillText("我的CP", innerX + 52, cursorY + 38);
+          ctx.fillText(section.title, innerX + 56, cursorY + 38);
+          var titleW = ctx.measureText(section.title).width;
           ctx.fillStyle = IMG_COLORS.dim;
           ctx.font = "500 32px " + IMG_FONT;
-          ctx.fillText(leaguePairs.length + " 对 · 每一对一个颜色、不会重复", innerX + 52 + 170, cursorY + 36);
+          ctx.fillText(section.pairs.length + " 对 · 每一对一个颜色、不会重复",
+            innerX + 56 + titleW + 24, cursorY + 36);
           cursorY += 64;
-          leaguePairs.forEach(function (pair) {
-            var color = cpColor(pair.c);
+          section.pairs.forEach(function (pair) {
+            var color = pairColorOf(section.kind, pair.c);
             var pa = PERSON_BY_KEY[pair.a], pb = PERSON_BY_KEY[pair.b];
             var pairText = pa.name + "（" + pa.team + "） × " + pb.name + "（" + pb.team + "）";
             var pairFont = 36;
             ctx.font = "700 " + pairFont + "px " + IMG_FONT;
-            while (ctx.measureText(pairText).width > extraInnerW - 170 && pairFont > 24) {
+            while (ctx.measureText(pairText).width > extraInnerW - 190 && pairFont > 24) {
               pairFont -= 2;
               ctx.font = "700 " + pairFont + "px " + IMG_FONT;
             }
-            var chipW = Math.min(extraInnerW, ctx.measureText(pairText).width + 170);
+            var chipW = Math.min(extraInnerW, ctx.measureText(pairText).width + 190);
             ctx.fillStyle = color.bg;
             roundRectPath(ctx, innerX, cursorY, chipW, 58, 29);
             ctx.fill();
             ctx.strokeStyle = color.border;
             ctx.lineWidth = 2;
             ctx.stroke();
-            drawHeart(ctx, innerX + 38, cursorY + 29, 30, HEART_COLOR);
-            drawHeart(ctx, innerX + chipW - 38, cursorY + 29, 30, HEART_COLOR);
+            if (section.kind === "friend") {
+              ctx.font = "34px " + IMG_FONT;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText("🍺", innerX + 42, cursorY + 31);
+              ctx.fillText("🍺", innerX + chipW - 42, cursorY + 31);
+              ctx.font = "700 " + pairFont + "px " + IMG_FONT;
+            } else {
+              drawHeart(ctx, innerX + 38, cursorY + 29, 30, HEART_COLOR);
+              drawHeart(ctx, innerX + chipW - 38, cursorY + 29, 30, HEART_COLOR);
+            }
             ctx.fillStyle = color.fg;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
@@ -1632,9 +1804,9 @@ function generateLeagueImage(league) {
             ctx.textBaseline = "alphabetic";
             cursorY += 72;
           });
-        }
+        });
         if (noteCp || noteLei) {
-          if (leaguePairs.length > 0) cursorY += 36;
+          if (leaguePairCount > 0) cursorY += 36;
           var noteCols = [];
           if (noteCp) noteCols.push({ title: "CP备注", lines: noteCpLines, heart: true });
           if (noteLei) noteCols.push({ title: "雷点备注", lines: noteLeiLines, heart: false });
@@ -1675,10 +1847,325 @@ function generateLeagueImage(league) {
         if (!blob) { reject(new Error("图片生成失败，再试一次")); return; }
         resolve({
           league: league,
+          saveLabel: leagueName,
           title: leagueName + " 属性图",
           blob: blob,
           url: URL.createObjectURL(blob),
           filename: "2027" + leagueName + "属性图.png",
+          width: W, height: H
+        });
+      }, "image/png");
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+
+/* 合集图：所有赛事里只标了主担 / 副担 / 雷区的人抽出来合成一张。
+   只算这三个标记——好感、友担、磕CP、友情向、厌粉、微雷、菜了嘴、爱过、✓、✕
+   都不算、不出现；一个人同时有主担/副担和雷区时按这几个标记多色分段。
+   CP不自动进合集，自己写在CP备注里，合集图下方附CP备注 / 雷点备注。
+   按 LEAGUES 遍历，以后新增联赛自动包含。 */
+function generateSummaryImage() {
+  return new Promise(function (resolve, reject) {
+    try {
+      var SUMMARY_MARKS = ["zhudan", "fudan", "leiqu"];
+      var measure = document.createElement("canvas").getContext("2d");
+      if (!measure) throw new Error("当前浏览器不支持生成图片");
+      measure.font = "500 36px " + IMG_FONT;
+
+      var counts = { zhudan: 0, fudan: 0, leiqu: 0 };
+      var totalPeople = 0;
+      var W = 3200, margin = 72, titleH = 300, footerH = 96;
+      var cardX = margin, cardW = W - margin * 2, cardPad = 40;
+      var teamColW = 400, colGap = 28;
+      var capsX = cardX + cardPad + teamColW + colGap;
+      var capsW = cardW - cardPad * 2 - teamColW - colGap;
+      var capsuleH = 60, capsuleGapX = 14, capsuleGapY = 14, capsulePadX = 24, rowPadY = 20;
+
+      function summaryCapsule(person, defs) {
+        var label = person.name + (person.position === "教练" ? "（教练）" : "");
+        return {
+          name: label, defs: defs,
+          width: Math.ceil(measure.measureText(label).width) + capsulePadX * 2,
+          bg: defs.length === 1 ? defs[0].bg : IMG_COLORS.surface,
+          fg: defs.length === 1 ? defs[0].fg : IMG_COLORS.text,
+          border: defs.length === 1 ? defs[0].border : "#d8d2c4"
+        };
+      }
+
+      var sections = LEAGUES.map(function (league) {
+        var teamRows = [];
+        var leaguePeople = 0;
+        TEAMS.filter(function (team) { return team.league === league; }).forEach(function (team) {
+          var people = PEOPLE.filter(function (person) {
+            return person.league === league && person.team === team.name;
+          });
+          var capsules = [];
+          people.forEach(function (person) {
+            var list = normalizeMarkList(state.marks[person.key])
+              .filter(function (mark) { return SUMMARY_MARKS.indexOf(mark) !== -1; });
+            if (list.length === 0) return;
+            list.forEach(function (mark) { counts[mark] += 1; });
+            totalPeople += 1;
+            leaguePeople += 1;
+            capsules.push(summaryCapsule(person, list.map(function (mark) { return MARK_BY_STATE[mark]; })));
+          });
+          if (capsules.length === 0) return;
+          var lines = [], line = [], lineW = 0;
+          capsules.forEach(function (capsule) {
+            var nextW = line.length === 0 ? capsule.width : lineW + capsuleGapX + capsule.width;
+            if (line.length > 0 && nextW > capsW) {
+              lines.push(line); line = [capsule]; lineW = capsule.width;
+            } else {
+              line.push(capsule); lineW = nextW;
+            }
+          });
+          if (line.length > 0) lines.push(line);
+          var contentH = lines.length * capsuleH + (lines.length - 1) * capsuleGapY;
+          teamRows.push({ team: team, lines: lines, height: Math.max(contentH, capsuleH) + rowPadY * 2 });
+        });
+        return { league: league, rows: teamRows, people: leaguePeople };
+      });
+
+      var legendH = 96, leagueHeadH = 84;
+      var cardH = cardPad + legendH;
+      if (totalPeople === 0) {
+        cardH += 160;
+      } else {
+        sections.forEach(function (section) {
+          if (section.rows.length === 0) return;
+          cardH += leagueHeadH + section.rows.reduce(function (sum, row) { return sum + row.height; }, 0) + 24;
+        });
+      }
+      cardH += cardPad - 24;
+
+      /* 下方附 CP备注 / 雷点备注（CP自己填写，不自动抽CP配对进来） */
+      var noteCp = state.notes.cp.trim();
+      var noteLei = state.notes.lei.trim();
+      var extraInnerW = W - margin * 2 - 80;
+      function wrapLines(text, maxWidth, font) {
+        measure.font = font;
+        var lines = [];
+        text.split("\n").forEach(function (paragraph) {
+          if (!paragraph) { lines.push(""); return; }
+          var line = "";
+          paragraph.split("").forEach(function (ch) {
+            if (line && measure.measureText(line + ch).width > maxWidth) {
+              lines.push(line); line = ch;
+            } else { line += ch; }
+          });
+          if (line) lines.push(line);
+        });
+        return lines;
+      }
+      var noteFont = "400 36px " + IMG_FONT;
+      var bothNotes = noteCp && noteLei;
+      var noteColW = bothNotes ? (extraInnerW - 48) / 2 : extraInnerW;
+      var noteCpLines = noteCp ? wrapLines(noteCp, noteColW, noteFont) : [];
+      var noteLeiLines = noteLei ? wrapLines(noteLei, noteColW, noteFont) : [];
+      var extraH = (noteCp || noteLei)
+        ? 80 + 58 + Math.max(noteCpLines.length, noteLeiLines.length) * 50 : 0;
+
+      var H = titleH + cardH + (extraH > 0 ? 36 + extraH : 0) + footerH;
+      var canvas = document.createElement("canvas");
+      canvas.width = W; canvas.height = H;
+      var ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("当前浏览器不支持生成图片");
+
+      ctx.fillStyle = IMG_COLORS.bg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = IMG_COLORS.star;
+      var rand = seededRandom(2030);
+      for (var si = 0; si < 110; si += 1) drawStar(ctx, rand() * W, rand() * H, 9 + rand() * 18);
+
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = IMG_COLORS.accent;
+      ctx.font = "700 42px " + IMG_FONT;
+      ctx.fillText("所有赛事 · 喜欢和雷合集", margin, 84);
+      ctx.fillStyle = IMG_COLORS.text;
+      ctx.font = "800 118px " + IMG_FONT;
+      ctx.fillText("主担 · 副担 + 雷区", margin, 212);
+      ctx.font = "500 38px " + IMG_FONT;
+      ctx.fillStyle = IMG_COLORS.dim;
+      ctx.textAlign = "right";
+      ctx.fillText("共 " + totalPeople + " 人", W - margin, 200);
+      ctx.textAlign = "left";
+      ctx.fillStyle = IMG_COLORS.accent;
+      ctx.fillRect(margin, titleH - 18, W - margin * 2, 4);
+
+      var cardY = titleH;
+      ctx.fillStyle = IMG_COLORS.surface;
+      roundRectPath(ctx, cardX, cardY, cardW, cardH, 36);
+      ctx.fill();
+      ctx.strokeStyle = IMG_COLORS.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      /* 图例：只列主担 / 副担 / 雷区 */
+      var legendY = cardY + cardPad;
+      var legendX = cardX + cardPad;
+      SUMMARY_MARKS.forEach(function (mark) {
+        var def = MARK_BY_STATE[mark];
+        ctx.fillStyle = def.bg;
+        roundRectPath(ctx, legendX, legendY + 4, 92, 46, 14);
+        ctx.fill();
+        ctx.strokeStyle = def.border;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = IMG_COLORS.text;
+        ctx.font = "700 40px " + IMG_FONT;
+        var text = def.label + " " + counts[mark];
+        ctx.fillText(text, legendX + 116, legendY + 42);
+        legendX += 116 + ctx.measureText(text).width + 72;
+      });
+      ctx.fillStyle = IMG_COLORS.dim;
+      ctx.font = "500 34px " + IMG_FONT;
+      ctx.textAlign = "right";
+      ctx.fillText("只算主担、副担、雷区，其他标记不出现", cardX + cardW - cardPad, legendY + 40);
+      ctx.textAlign = "left";
+      ctx.strokeStyle = IMG_COLORS.border;
+      ctx.beginPath();
+      ctx.moveTo(cardX + cardPad, legendY + legendH - 16);
+      ctx.lineTo(cardX + cardW - cardPad, legendY + legendH - 16);
+      ctx.stroke();
+
+      function drawSummaryCapsule(capsule, x, y) {
+        if (capsule.defs.length > 1) {
+          ctx.save();
+          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
+          ctx.clip();
+          var segW = capsule.width / capsule.defs.length;
+          capsule.defs.forEach(function (def, i) {
+            ctx.fillStyle = def.bg;
+            ctx.fillRect(x + i * segW, y, segW + 1, capsuleH);
+          });
+          ctx.restore();
+          ctx.strokeStyle = capsule.border;
+          ctx.lineWidth = 2;
+          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.92)";
+          roundRectPath(ctx, x + 18, y + 8, capsule.width - 36, capsuleH - 16, (capsuleH - 16) / 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = capsule.bg;
+          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
+          ctx.fill();
+          ctx.strokeStyle = capsule.border;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.font = "500 36px " + IMG_FONT;
+        ctx.fillStyle = capsule.fg;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(capsule.name, x + capsule.width / 2, y + capsuleH / 2 + 2);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+      }
+
+      var cursorY = legendY + legendH;
+      if (totalPeople === 0) {
+        ctx.fillStyle = IMG_COLORS.dim;
+        ctx.font = "500 40px " + IMG_FONT;
+        ctx.textAlign = "center";
+        ctx.fillText("还没有标主担、副担或雷区的人，标好之后再来生成合集图",
+          cardX + cardW / 2, cursorY + 96);
+        ctx.textAlign = "left";
+      } else {
+        sections.forEach(function (section) {
+          if (section.rows.length === 0) return;
+          ctx.fillStyle = IMG_COLORS.accent;
+          ctx.font = "800 48px " + IMG_FONT;
+          ctx.fillText(LEAGUE_LABEL[section.league], cardX + cardPad, cursorY + 58);
+          var leagueTitleW = ctx.measureText(LEAGUE_LABEL[section.league]).width;
+          ctx.fillStyle = IMG_COLORS.dim;
+          ctx.font = "500 34px " + IMG_FONT;
+          ctx.fillText(section.people + " 人", cardX + cardPad + leagueTitleW + 24, cursorY + 56);
+          cursorY += leagueHeadH;
+          section.rows.forEach(function (row, rowIndex) {
+            var centerY = cursorY + row.height / 2;
+            var teamFont = 40;
+            ctx.font = "700 " + teamFont + "px " + IMG_FONT;
+            while (ctx.measureText(row.team.name).width > teamColW && teamFont > 28) {
+              teamFont -= 2;
+              ctx.font = "700 " + teamFont + "px " + IMG_FONT;
+            }
+            ctx.fillStyle = IMG_COLORS.text;
+            ctx.textBaseline = "middle";
+            ctx.fillText(row.team.name, cardX + cardPad, centerY + 2);
+            ctx.textBaseline = "alphabetic";
+            var lineY = cursorY + rowPadY;
+            row.lines.forEach(function (line) {
+              var x = capsX;
+              line.forEach(function (capsule) {
+                drawSummaryCapsule(capsule, x, lineY);
+                x += capsule.width + capsuleGapX;
+              });
+              lineY += capsuleH + capsuleGapY;
+            });
+            cursorY += row.height;
+            if (rowIndex < section.rows.length - 1) {
+              ctx.strokeStyle = IMG_COLORS.border;
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.moveTo(cardX + cardPad, cursorY);
+              ctx.lineTo(cardX + cardW - cardPad, cursorY);
+              ctx.stroke();
+            }
+          });
+          cursorY += 24;
+        });
+      }
+
+      if (extraH > 0) {
+        var extraY = titleH + cardH + 36;
+        ctx.fillStyle = IMG_COLORS.surface;
+        roundRectPath(ctx, margin, extraY, W - margin * 2, extraH, 36);
+        ctx.fill();
+        ctx.strokeStyle = IMG_COLORS.border;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        var noteY = extraY + 40;
+        var innerX = margin + 40;
+        var noteCols = [];
+        if (noteCp) noteCols.push({ title: "CP备注", lines: noteCpLines, heart: true });
+        if (noteLei) noteCols.push({ title: "雷点备注", lines: noteLeiLines, heart: false });
+        noteCols.forEach(function (col, colIndex) {
+          var colX = innerX + (bothNotes ? colIndex * (noteColW + 48) : 0);
+          var titleX = colX;
+          if (col.heart) {
+            drawHeart(ctx, colX + 16, noteY + 20, 30, HEART_COLOR);
+            titleX = colX + 46;
+          }
+          ctx.fillStyle = IMG_COLORS.text;
+          ctx.font = "700 38px " + IMG_FONT;
+          ctx.fillText(col.title, titleX, noteY + 34);
+          ctx.font = noteFont;
+          col.lines.forEach(function (line, lineIndex) {
+            ctx.fillText(line, colX, noteY + 58 + lineIndex * 50 + 36);
+          });
+        });
+      }
+
+      ctx.fillStyle = IMG_COLORS.dim;
+      ctx.font = "400 32px " + IMG_FONT;
+      ctx.fillText("只算主担、副担、雷区 · CP自己写在CP备注里 · 名单仅供参考，具体以官方公布为准", margin, H - 40);
+      ctx.textAlign = "right";
+      ctx.fillText("2027大名单", W - margin, H - 40);
+      ctx.textAlign = "left";
+
+      canvas.toBlob(function (blob) {
+        if (!blob) { reject(new Error("图片生成失败，再试一次")); return; }
+        resolve({
+          league: "summary",
+          saveLabel: "合集",
+          title: "主担副担+雷区合集图",
+          blob: blob,
+          url: URL.createObjectURL(blob),
+          filename: "2027主担副担雷区合集.png",
           width: W, height: H
         });
       }, "image/png");
@@ -1717,7 +2204,7 @@ function renderImageSheet() {
   var head = el("div", "sheet-head");
   var titleBox = el("div");
   titleBox.appendChild(el("h2", null, "生成横版图片"));
-  titleBox.appendChild(el("p", "hint", "属性图版式：战队 | 全部选手 | 教练，右边带色卡图例；CP列表和备注会附在图下方"));
+  titleBox.appendChild(el("p", "hint", "属性图版式：战队 | 全部选手 | 教练，右边带色卡图例；CP、友情向列表和备注会附在图下方。合集图把所有赛事里只标了主担、副担、雷区的人抽到一张图里"));
   head.appendChild(titleBox);
   var close = el("button", "close-btn", "关闭");
   close.type = "button";
@@ -1731,7 +2218,8 @@ function renderImageSheet() {
     { id: "kpl", label: "KPL 一张" },
     { id: "kjia", label: "K甲 一张" },
     { id: "vctcn", label: "VCT CN 一张" },
-    { id: "all", label: "全部 · 三张" }
+    { id: "all", label: "全部 · 三张" },
+    { id: "summary", label: "主担/副担+雷区 合集" }
   ].forEach(function (item) {
     var btn = el("button", "scope", item.label);
     btn.type = "button";
@@ -1763,11 +2251,11 @@ function renderImageSheet() {
     figure.appendChild(el("figcaption", null,
       image.title + " · 横版 " + image.width + "×" + image.height + " · 手机上也可以长按图片保存"));
     var actions = el("div", "gen-actions");
-    var save = el("a", null, "保存" + LEAGUE_LABEL[image.league] + "图片");
+    var save = el("a", null, "保存" + (image.saveLabel || LEAGUE_LABEL[image.league] || "") + "图片");
     save.href = image.url;
     save.download = image.filename;
     actions.appendChild(save);
-    var share = el("button", null, "分享" + LEAGUE_LABEL[image.league] + "图片");
+    var share = el("button", null, "分享" + (image.saveLabel || LEAGUE_LABEL[image.league] || "") + "图片");
     share.type = "button";
     share.addEventListener("click", function () { shareImage(image); });
     actions.appendChild(share);
@@ -1783,14 +2271,20 @@ function generateImages() {
   imageState.generating = true;
   imageState.error = "";
   renderImageSheet();
-  var leagues = imageState.scope === "all" ? LEAGUES.slice() : [imageState.scope];
   var next = [];
   var chain = Promise.resolve();
-  leagues.forEach(function (league) {
+  if (imageState.scope === "summary") {
     chain = chain.then(function () {
-      return generateLeagueImage(league).then(function (image) { next.push(image); });
+      return generateSummaryImage().then(function (image) { next.push(image); });
     });
-  });
+  } else {
+    var leagues = imageState.scope === "all" ? LEAGUES.slice() : [imageState.scope];
+    leagues.forEach(function (league) {
+      chain = chain.then(function () {
+        return generateLeagueImage(league).then(function (image) { next.push(image); });
+      });
+    });
+  }
   chain.then(function () {
     imageState.images.forEach(function (image) { URL.revokeObjectURL(image.url); });
     imageState.images = next;
