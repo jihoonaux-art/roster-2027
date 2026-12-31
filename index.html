@@ -114,7 +114,13 @@
   .thead .c{text-align:center}
   .trow{padding-top:.75rem;padding-bottom:.75rem}
   .trow + .trow{border-top:1px solid var(--border)}
-  .team-name{font-size:13px;font-weight:700;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+  .team-name{font-size:13px;font-weight:700;line-height:1.35;min-width:0;overflow-wrap:anywhere;margin:0}
+  .team-capsule{display:inline-flex;max-width:100%;min-height:2.25rem;align-items:center;gap:.25rem;border-radius:999px;border:1px dashed var(--border);background:var(--surface);color:var(--text);padding:.25rem .625rem;font-size:13px;font-weight:700;line-height:1.3;text-align:left}
+  .team-capsule .nm{overflow-wrap:anywhere}
+  .team-capsule .sym{font-size:13px;font-weight:700}
+  .team-capsule.multi{padding-left:.375rem;padding-right:.375rem}
+  .team-capsule .nm-pill{display:flex;align-items:center;gap:.25rem;background:rgba(255,255,255,.9);color:#1c1c22;border-radius:999px;padding:.1875rem .625rem;line-height:1.25}
+  .team-capsule:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .league-tag{display:inline-block;margin-top:.25rem;border-radius:999px;background:var(--surface-alt);padding:.125rem .375rem;font-size:10px;font-weight:500;color:var(--dim)}
   .team-marked{margin-top:.125rem;font-size:11px;color:var(--dim)}
   .team-note{margin-top:.25rem;font-size:11px;line-height:1.35;color:var(--dim)}
@@ -227,6 +233,7 @@
     .thead,.trow{grid-template-columns:170px 1fr 120px;padding-left:1.25rem;padding-right:1.25rem}
     .thead{font-size:.875rem}
     .team-name{font-size:1rem}
+    .team-capsule{font-size:15px;padding:.3125rem .75rem}
     .capsule{padding:0 .875rem;font-size:15px}
     .capsule.compact{padding:0 .875rem;font-size:15px}
     .picker-grid{grid-template-columns:repeat(4,1fr)}
@@ -247,7 +254,7 @@
   <span class="star s6" aria-hidden="true">✦</span>
   <div class="wrap home-inner">
     <h1 class="home-title">2027大名单</h1>
-    <p class="home-sub">选一个赛事进去涂颜色、组CP、组友情向。跨赛事也可以组：开始组对后回首页换个赛事，待组对状态不会丢，点另一个人就能组好。</p>
+    <p class="home-sub">选一个赛事进去涂颜色、组CP、组友情向，点队名还能给整个战队标（队粉、队黑都行）。跨赛事也可以组：开始组对后回首页换个赛事，待组对状态不会丢，点另一个人就能组好。</p>
     <div class="home-cards" id="home-cards"></div>
     <p class="home-foot" id="home-foot" role="status"></p>
   </div>
@@ -259,7 +266,7 @@
     <div class="head-row">
       <div>
         <h1>2027大名单</h1>
-        <p class="subtitle">点名字选标记颜色，可多选叠加；还能组CP、组友情向、写备注，自动保存</p>
+        <p class="subtitle">点名字或队名选标记颜色，可多选叠加；还能组CP、组友情向、写备注，自动保存</p>
       </div>
       <div class="totals" id="totals" aria-label="标记统计"></div>
     </div>
@@ -315,7 +322,7 @@
     <p>KPL 18队、KGL 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
     <p>PEL 21队为转会期进行中的现注册阵容（按 2026刺激杯大名单与 12月26日挂牌公示交叉核实，试训/青训不计，挂牌选手认证前仍在原队）；2027春季赛最终名单 1月13日认证后更新。PEL 部分战队主教练未官宣，标「未公布」。</p>
     <p>IVL 10队为 2026秋季赛名单，2027夏季赛新名单公布后更新；只列主教练和监管者 / 求生者选手。</p>
-    <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。竞属合集图把主担、副担、雷区的人和磕CP、友情向配对都收在一张图里，CP备注和雷点备注也附在图下方。</p>
+    <p>人名标记、战队标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。竞属合集图把主担、副担、雷区的人和战队、磕CP、友情向配对都收在一张图里，CP备注和雷点备注也附在图下方。</p>
     <div class="foot-actions" id="foot-actions"></div>
   </footer>
 </main>
@@ -534,6 +541,19 @@ function friendColor(index) {
 function nextFriendColorIndex(pairs) { return nextColorIndex(pairs, friendColor); }
 var PERSON_BY_KEY = {};
 PEOPLE.forEach(function (person) { PERSON_BY_KEY[person.key] = person; });
+/* 战队标记：点队名给整个战队标（比如队标粉就标主担），和选手一样可多色叠加；
+   磕CP / 友情向是组对用的，不适用于战队，所以战队面板里没有这两项。 */
+var TEAM_MARK_DEFS = MARK_DEFS.filter(function (def) {
+  return def.state !== "kecp" && def.state !== "youqing";
+});
+function teamKey(league, name) { return league + "|" + name; }
+var TEAM_BY_KEY = {};
+TEAMS.forEach(function (team) { TEAM_BY_KEY[teamKey(team.league, team.name)] = team; });
+function normalizeTeamMarkList(value) {
+  return normalizeMarkList(value).filter(function (mark) {
+    return mark !== "kecp" && mark !== "youqing";
+  });
+}
 function markLabel(state) {
   if (!state) return "未标记";
   var def = MARK_BY_STATE[state];
@@ -566,7 +586,7 @@ function segmentedBackground(defs) {
    已有的标记原样保留、不丢。 */
 var STORAGE_KEY = "roster-2027-marks-v2";
 function loadStore() {
-  var empty = { marks: {}, cps: [], friends: [], notes: { cp: "", lei: "" } };
+  var empty = { marks: {}, teamMarks: {}, cps: [], friends: [], notes: { cp: "", lei: "" } };
   try {
     var raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -598,6 +618,15 @@ function loadStore() {
           }
           return out;
         }
+        /* 战队标记是后加的：旧数据没有 teamMarks 时按空处理，人名标记原样保留 */
+        var cleanTeamMarks = {};
+        if (parsed.teamMarks && typeof parsed.teamMarks === "object") {
+          Object.keys(parsed.teamMarks).forEach(function (key) {
+            if (!TEAM_BY_KEY[key]) return;
+            var list = normalizeTeamMarkList(parsed.teamMarks[key]);
+            if (list.length > 0) cleanTeamMarks[key] = list;
+          });
+        }
         var cps = cleanPairs(parsed.cps, cpColor);
         var friends = cleanPairs(parsed.friends, friendColor);
         var notes = { cp: "", lei: "" };
@@ -605,7 +634,7 @@ function loadStore() {
           if (typeof parsed.notes.cp === "string") notes.cp = parsed.notes.cp.slice(0, 2000);
           if (typeof parsed.notes.lei === "string") notes.lei = parsed.notes.lei.slice(0, 2000);
         }
-        return { marks: clean, cps: cps, friends: friends, notes: notes };
+        return { marks: clean, teamMarks: cleanTeamMarks, cps: cps, friends: friends, notes: notes };
       }
     }
   } catch (e) { /* 隐私模式等读不到时从未标记开始 */ }
@@ -616,7 +645,7 @@ function saveStore(data) {
   var src = data || state;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      seeded: true, marks: src.marks, cps: src.cps, friends: src.friends || [], notes: src.notes
+      seeded: true, marks: src.marks, teamMarks: src.teamMarks || {}, cps: src.cps, friends: src.friends || [], notes: src.notes
     }));
   } catch (e) { /* 存不下时本次打开内仍然可用 */ }
 }
@@ -635,6 +664,7 @@ var state = {
   pairing: null,       /* 正在给谁选另一半（kind: cp | friend） */
   pairingMsg: "",
   marks: initialStore.marks,
+  teamMarks: initialStore.teamMarks || {},
   cps: initialStore.cps,
   friends: initialStore.friends || [],
   notes: initialStore.notes
@@ -697,6 +727,13 @@ function personStatusLabel(key) {
   });
   return labels.length > 0 ? labels.join("、") : "未标记";
 }
+function teamMarksList(team) {
+  return normalizeTeamMarkList(state.teamMarks[teamKey(team.league, team.name)]);
+}
+function teamStatusLabel(team) {
+  var list = teamMarksList(team);
+  return list.length > 0 ? list.map(markLabel).join("、") : "未标记";
+}
 function heartSpan() {
   var span = el("span", "heart", "♥");
   span.setAttribute("aria-hidden", "true");
@@ -719,7 +756,7 @@ function scopeLeague() { return searching() ? "all" : state.tab; }
 
 function computeCounts() {
   var byLeague = {};
-  LEAGUES.forEach(function (league) { byLeague[league] = { check: 0, cross: 0, marked: 0 }; });
+  LEAGUES.forEach(function (league) { byLeague[league] = { check: 0, cross: 0, marked: 0, teamMarked: 0 }; });
   var byState = {};
   var scope = scopeLeague();
   PEOPLE.forEach(function (person) {
@@ -742,6 +779,18 @@ function computeCounts() {
       byState.youqing = (byState.youqing || 0) + 1;
     }
   });
+  /* 战队标记也进图例计数和 ✓/✕ 总数；已标记人数与队数分开数 */
+  TEAMS.forEach(function (team) {
+    var list = teamMarksList(team);
+    if (list.length === 0) return;
+    byLeague[team.league].teamMarked += 1;
+    var inScope = scope === "all" || team.league === scope;
+    list.forEach(function (mark) {
+      if (mark === "check") byLeague[team.league].check += 1;
+      if (mark === "cross") byLeague[team.league].cross += 1;
+      if (inScope) byState[mark] = (byState[mark] || 0) + 1;
+    });
+  });
   return { byLeague: byLeague, byState: byState };
 }
 
@@ -752,14 +801,21 @@ function visibleTeams() {
   TEAMS.forEach(function (team) {
     if (!isSearching && state.tab !== "all" && team.league !== state.tab) return;
     var teamMatches = isSearching && team.name.toLowerCase().indexOf(q) !== -1;
+    var teamList = teamMarksList(team);
+    /* 按标记筛选时，战队本身带这个标记就整队显示；「未标记」里标过的战队整队不显示 */
+    var teamFilterMatch =
+      (state.filter === "marked" && teamList.length > 0) ||
+      (state.filter !== "all" && state.filter !== "marked" && state.filter !== "none" &&
+       teamList.indexOf(state.filter) !== -1);
+    if (state.filter === "none" && teamList.length > 0) return;
     function personVisible(position, name) {
       var key = personKey(team.league, team.name, position, name);
       var list = normalizeMarkList(state.marks[key]);
       var paired = pairsFor(key).length > 0;
       var friendPaired = friendPairsFor(key).length > 0;
-      if (state.filter === "marked" && list.length === 0 && !paired && !friendPaired) return false;
+      if (!teamFilterMatch && state.filter === "marked" && list.length === 0 && !paired && !friendPaired) return false;
       if (state.filter === "none" && (list.length > 0 || paired || friendPaired)) return false;
-      if (state.filter !== "all" && state.filter !== "marked" && state.filter !== "none" &&
+      if (!teamFilterMatch && state.filter !== "all" && state.filter !== "marked" && state.filter !== "none" &&
           list.indexOf(state.filter) === -1 &&
           !(state.filter === "kecp" && paired) &&
           !(state.filter === "youqing" && friendPaired)) return false;
@@ -780,6 +836,52 @@ function visibleTeams() {
     }
   });
   return result;
+}
+
+/* 队名胶囊：点开给整个战队选标记，单标记整颗上色、多标记分段，和选手胶囊一个样 */
+function teamCapsule(team) {
+  var list = teamMarksList(team);
+  var defs = list.map(function (mark) { return MARK_BY_STATE[mark]; });
+  var btn = el("button", "team-capsule" + (defs.length > 1 ? " multi" : ""));
+  btn.type = "button";
+  btn.setAttribute("aria-label", "战队" + team.name + "，" + teamStatusLabel(team) +
+    "，点开给整个战队选标记颜色（可多选）");
+  if (defs.length === 1) {
+    btn.style.backgroundColor = defs[0].bg;
+    btn.style.color = defs[0].fg;
+    btn.style.borderColor = defs[0].border;
+    btn.style.borderStyle = "solid";
+    if (defs[0].symbol) btn.appendChild(el("span", "sym", defs[0].symbol));
+    btn.appendChild(el("span", "nm", team.name));
+  } else if (defs.length > 1) {
+    btn.style.background = segmentedBackground(defs);
+    btn.style.borderColor = "#d8d2c4";
+    btn.style.borderStyle = "solid";
+    var pill = el("span", "nm-pill");
+    defs.forEach(function (def) {
+      if (def.symbol) {
+        var sym = el("span", "sym", def.symbol);
+        sym.style.color = def.fg;
+        pill.appendChild(sym);
+      }
+    });
+    pill.appendChild(el("span", "nm", team.name));
+    btn.appendChild(pill);
+  } else {
+    btn.appendChild(el("span", "nm", team.name));
+  }
+  btn.addEventListener("click", function () {
+    if (state.pairing) {
+      state.pairingMsg = "组" + pairKindLabel(state.pairing.kind || "cp") +
+        "选的是人，点选手名字；给战队标记等组完再点队名";
+      renderPairingBar();
+      return;
+    }
+    state.selected = { kind: "team", key: teamKey(team.league, team.name),
+                       league: team.league, team: team.name, name: team.name };
+    renderPicker();
+  });
+  return btn;
 }
 
 function capsule(team, position, name, compact) {
@@ -988,7 +1090,7 @@ function enterLeague(id) {
   render();
   window.scrollTo(0, 0);
 }
-function renderHome(counts, totalMarked, totalCheck, totalCross) {
+function renderHome(counts, totalMarked, totalCheck, totalCross, totalTeamMarked) {
   var host = document.getElementById("home-cards");
   host.textContent = "";
   [
@@ -1000,14 +1102,17 @@ function renderHome(counts, totalMarked, totalCheck, totalCross) {
     { id: "all",   label: "全部",   desc: "五个联赛一起看", teams: 72 }
   ].forEach(function (item) {
     var marked = item.id === "all" ? totalMarked : counts.byLeague[item.id].marked;
+    var teamMarked = item.id === "all" ? totalTeamMarked : counts.byLeague[item.id].teamMarked;
     var card = el("button", "home-card");
     card.type = "button";
     card.setAttribute("aria-label",
-      "进入" + item.label + "，" + item.teams + "队，已标记" + marked + "人");
+      "进入" + item.label + "，" + item.teams + "队，已标记" + marked + "人" +
+      (teamMarked > 0 ? "、" + teamMarked + "队" : ""));
     card.appendChild(el("span", "league-name", item.label));
     card.appendChild(el("span", "league-desc", item.desc));
     var meta = el("span", "league-meta", item.teams + "队");
-    meta.appendChild(el("span", "dim", " · 已标记 " + marked + " 人 →"));
+    meta.appendChild(el("span", "dim", " · 已标记 " + marked + " 人" +
+      (teamMarked > 0 ? " · 队标 " + teamMarked + " 队" : "") + " →"));
     card.appendChild(meta);
     card.addEventListener("click", function () { enterLeague(item.id); });
     host.appendChild(card);
@@ -1015,33 +1120,35 @@ function renderHome(counts, totalMarked, totalCheck, totalCross) {
   document.getElementById("home-foot").textContent = state.pairing
     ? "正在给「" + state.pairing.name + "」组" + pairKindLabel(state.pairing.kind || "cp") +
       "：点上面任意一个赛事进去，再点另一个人就行，跨赛事也可以。"
-    : "已标记 " + totalMarked + " 人 · ✓ " + totalCheck + " · ✕ " + totalCross +
+    : "已标记 " + totalMarked + " 人" + (totalTeamMarked > 0 ? " · 队标 " + totalTeamMarked + " 队" : "") +
+      " · ✓ " + totalCheck + " · ✕ " + totalCross +
       "，标记保存在这台设备的浏览器里。";
 }
 
 function render() {
   var counts = computeCounts();
-  var totalCheck = 0, totalCross = 0, totalMarked = 0;
+  var totalCheck = 0, totalCross = 0, totalMarked = 0, totalTeamMarked = 0;
   LEAGUES.forEach(function (league) {
     totalCheck += counts.byLeague[league].check;
     totalCross += counts.byLeague[league].cross;
     totalMarked += counts.byLeague[league].marked;
+    totalTeamMarked += counts.byLeague[league].teamMarked;
   });
   var isSearching = searching();
 
   /* 首页 / 联赛页只显示一个；待组对提示条在两个视图外，切换时不丢 */
   document.getElementById("home-view").hidden = state.view !== "home";
   document.getElementById("league-view").hidden = state.view === "home";
-  renderHome(counts, totalMarked, totalCheck, totalCross);
+  renderHome(counts, totalMarked, totalCheck, totalCross, totalTeamMarked);
 
   /* 顶部统计 */
   var totals = document.getElementById("totals");
-  totals.setAttribute("aria-label", "已标记 " + totalMarked + " 人，已打勾 " + totalCheck + " 人，已打叉 " + totalCross + " 人");
+  totals.setAttribute("aria-label", "已标记 " + totalMarked + " 人、" + totalTeamMarked + " 队，打勾 " + totalCheck + "，打叉 " + totalCross);
   totals.textContent = "";
   totals.appendChild(el("span", "ck", "✓ " + totalCheck));
   totals.appendChild(el("span", "sep", "·"));
   totals.appendChild(el("span", "cr", "✕ " + totalCross));
-  totals.appendChild(el("div", "marked", "已标记 " + totalMarked + " 人"));
+  totals.appendChild(el("div", "marked", "已标记 " + totalMarked + " 人" + (totalTeamMarked > 0 ? " · 队标 " + totalTeamMarked + " 队" : "")));
 
   /* 联赛切换 */
   var tabs = document.getElementById("tabs");
@@ -1069,7 +1176,7 @@ function render() {
   filters.textContent = "";
   [
     { id: "all", label: "全部" },
-    { id: "marked", label: "已标记 " + totalMarked },
+    { id: "marked", label: "已标记 " + totalMarked + "人" + (totalTeamMarked > 0 ? "·" + totalTeamMarked + "队" : "") },
     { id: "none", label: "未标记" }
   ].forEach(function (item) {
     var btn = el("button", "chip", item.label);
@@ -1090,7 +1197,7 @@ function render() {
   /* 色卡图例（属性色在前，✓✕在后；点色卡只看带这类标记的人） */
   var scope = scopeLeague();
   document.getElementById("legend-scope").textContent =
-    (scope === "all" ? "全部联赛" : LEAGUE_LABEL[scope]) + "计数 · 点色卡只看这类";
+    (scope === "all" ? "全部联赛" : LEAGUE_LABEL[scope]) + "计数（人+战队）· 点色卡只看这类";
   var legendItems = document.getElementById("legend-items");
   legendItems.textContent = "";
   MARK_DEFS.slice(2).concat(MARK_DEFS.slice(0, 2)).forEach(function (def) {
@@ -1099,7 +1206,7 @@ function render() {
     var btn = el("button", "legend-item");
     btn.type = "button";
     btn.setAttribute("aria-pressed", String(active));
-    btn.setAttribute("aria-label", "只看" + def.label + "，共 " + count + " 人");
+    btn.setAttribute("aria-label", "只看" + def.label + "，共 " + count + " 个（人+战队）");
     var swatch = el("span", "swatch", def.symbol || (def.heart ? "♥" : (def.beer ? "🍺" : "")));
     swatch.setAttribute("aria-hidden", "true");
     swatch.style.backgroundColor = def.bg;
@@ -1130,7 +1237,7 @@ function render() {
   var rows = visibleTeams();
   if (rows.length === 0) {
     host.appendChild(el("p", "empty",
-      isSearching ? "没找到「" + state.query.trim() + "」，换个名字试试" : "这里还没有人，换个筛选看看"));
+      isSearching ? "没找到「" + state.query.trim() + "」，换个名字试试" : "这里还没有符合的，换个筛选看看"));
   } else {
     var table = el("div", "table");
     var thead = el("div", "thead");
@@ -1145,7 +1252,9 @@ function render() {
       section.setAttribute("aria-label", team.name);
 
       var nameCell = el("div");
-      nameCell.appendChild(el("h3", "team-name", team.name));
+      var teamHeading = el("h3", "team-name");
+      teamHeading.appendChild(teamCapsule(team));
+      nameCell.appendChild(teamHeading);
       if (showLeague) nameCell.appendChild(el("span", "league-tag", LEAGUE_LABEL[team.league]));
       if (team.note) nameCell.appendChild(el("div", "team-note", team.note));
       var teamMarked = 0;
@@ -1189,6 +1298,7 @@ function renderFootActions() {
     yes.type = "button";
     yes.addEventListener("click", function () {
       state.marks = {};
+      state.teamMarks = {};
       state.cps = [];
       state.friends = [];
       saveStore();
@@ -1276,7 +1386,10 @@ function buildCopyText() {
     lines.push(titles[league]);
     TEAMS.filter(function (t) { return t.league === league; }).forEach(function (team) {
       lines.push("");
-      lines.push(team.name + (team.note ? "（" + team.note + "）" : ""));
+      var tList = teamMarksList(team);
+      lines.push(team.name +
+        (tList.length > 0 ? "【队标：" + tList.map(markLabel).join("、") + "】" : "") +
+        (team.note ? "（" + team.note + "）" : ""));
       lines.push("教练：" + label(personKey(league, team.name, "教练", team.coach), team.coach));
       var positions = positionsFor(team);
       team.lanes.forEach(function (names, i) {
@@ -1342,18 +1455,20 @@ function copyText() {
   }
 }
 
-/* 点人弹出的选色面板 */
+/* 点人 / 点队名弹出的选色面板：战队面板没有磕CP、友情向（组对不适用于战队） */
 function renderPicker() {
   var host = document.getElementById("picker-host");
   host.textContent = "";
   var person = state.selected;
   if (!person) return;
-  var current = normalizeMarkList(state.marks[person.key]);
+  var isTeam = person.kind === "team";
+  var teamObj = isTeam ? TEAM_BY_KEY[person.key] : null;
+  var current = isTeam ? teamMarksList(teamObj) : normalizeMarkList(state.marks[person.key]);
 
   var overlay = el("div", "overlay");
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
-  overlay.setAttribute("aria-label", "给" + person.name + "选标记");
+  overlay.setAttribute("aria-label", "给" + person.name + (isTeam ? "整个战队" : "") + "选标记");
 
   var scrim = el("button", "scrim");
   scrim.type = "button";
@@ -1365,9 +1480,13 @@ function renderPicker() {
   var head = el("div", "sheet-head");
   var titleBox = el("div");
   var h2 = el("h2", null, person.name);
-  h2.appendChild(el("span", "meta", person.team + " · " + person.position));
+  h2.appendChild(el("span", "meta", isTeam
+    ? LEAGUE_LABEL[person.league] + " · 整个战队"
+    : person.team + " · " + person.position));
   titleBox.appendChild(h2);
-  titleBox.appendChild(el("p", "hint", "可多选：点一下加、再点一下取消，「未标记」是清空。现在是「" + personStatusLabel(person.key) + "」"));
+  titleBox.appendChild(el("p", "hint", "可多选：点一下加、再点一下取消，「未标记」是清空。现在是「" +
+    (isTeam ? teamStatusLabel(teamObj) : personStatusLabel(person.key)) + "」" +
+    (isTeam ? "。这是给整个战队的标记（队粉、队黑等），不影响队里每个人的标记。" : "")));
   head.appendChild(titleBox);
   var close = el("button", "close-btn", "完成");
   close.type = "button";
@@ -1385,7 +1504,7 @@ function renderPicker() {
   none.addEventListener("click", function () { pickMark("none"); });
   grid.appendChild(none);
 
-  MARK_DEFS.forEach(function (def) {
+  (isTeam ? TEAM_MARK_DEFS : MARK_DEFS).forEach(function (def) {
     var btn = el("button", "pick");
     btn.type = "button";
     var on = current.indexOf(def.state) !== -1;
@@ -1404,8 +1523,8 @@ function renderPicker() {
   });
   sheet.appendChild(grid);
 
-  /* CP配对区 + 友情向配对区：两个入口分开，CP粉色♥、友情向清爽色🍺 */
-  [["cp", "CP配对", "和另一个人组CP",
+  /* CP配对区 + 友情向配对区：两个入口分开，CP粉色♥、友情向清爽色🍺（战队不组对，没有这两区） */
+  if (!isTeam) [["cp", "CP配对", "和另一个人组CP",
     "点完再去名单里点另一个人，跨战队、跨联赛都可以；每一对自动换一个颜色，两个人都是这一对的颜色、带红色小爱心。颜色不限量，磕再多对也不会重复。"],
    ["friend", "友情向配对", "和另一个人组友情向",
     "喜欢友情向的标这里：点完再去名单里点另一个人，跨战队、跨联赛都可以；每一对自动换一个清爽色，两个人都是这一对的颜色、带🍺。颜色不限量，组再多对也不会重复。"]
@@ -1441,15 +1560,17 @@ function closePicker() {
 function pickMark(next) {
   if (!state.selected) return;
   var key = state.selected.key;
+  var store = state.selected.kind === "team" ? state.teamMarks : state.marks;
+  var normalize = state.selected.kind === "team" ? normalizeTeamMarkList : normalizeMarkList;
   if (next === "none") {
-    delete state.marks[key];
+    delete store[key];
   } else {
-    var list = normalizeMarkList(state.marks[key]);
+    var list = normalize(store[key]);
     var at = list.indexOf(next);
     if (at === -1) list.push(next); else list.splice(at, 1);
-    list = normalizeMarkList(list);
-    if (list.length === 0) delete state.marks[key];
-    else state.marks[key] = list;
+    list = normalize(list);
+    if (list.length === 0) delete store[key];
+    else store[key] = list;
   }
   saveStore();
   state.notice = "";
@@ -1583,18 +1704,28 @@ function wrapTextLines(text, maxWidth, font) {
 }
 
 /* 胶囊：名字 + ✓/✕符号 + 红色小爱心 / 🍺，多标记时底色等宽分段 */
-function makeImgCapsule(name, defs, symbols, hearts, beers) {
+function makeImgCapsule(name, defs, symbols, hearts, beers, font) {
   var measure = imgMeasure();
-  measure.font = "500 33px " + IMG_FONT;
+  var fontWeight = font && font.weight ? font.weight : 500;
+  var fontSize = font && font.size ? font.size : 33;
+  measure.font = fontWeight + " " + fontSize + "px " + IMG_FONT;
   var width = measure.measureText(name).width + hearts * 38 + beers * 46;
   symbols.forEach(function (sym) { width += measure.measureText(sym.ch).width + 9; });
   return {
     name: name, defs: defs, symbols: symbols, hearts: hearts, beers: beers,
+    fontWeight: fontWeight, fontSize: fontSize,
     width: Math.ceil(width) + CAP_PAD_X * 2,
     bg: defs.length === 1 ? defs[0].bg : IMG_COLORS.surface,
     fg: defs.length === 1 ? defs[0].fg : IMG_COLORS.text,
     border: defs.length === 1 ? defs[0].border : (defs.length > 1 ? "#d8d2c4" : IMG_COLORS.border)
   };
+}
+/* 队名胶囊（生成图）：和页面一样单标记上色、多标记分段，字比选手胶囊粗一点 */
+function teamImgCapsule(team, marks) {
+  var defs = marks.map(function (mark) { return MARK_BY_STATE[mark]; });
+  var symbols = defs.filter(function (def) { return def.symbol; })
+    .map(function (def) { return { ch: def.symbol, fg: def.fg }; });
+  return makeImgCapsule(team.name, defs, symbols, 0, 0, { weight: 700, size: 34 });
 }
 function personImgCapsule(team, position, name) {
   var info = capsuleInfo(personKey(team.league, team.name, position, name));
@@ -1628,7 +1759,7 @@ function drawImgCapsule(ctx, capsule, x, y) {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
-  ctx.font = "500 33px " + IMG_FONT;
+  ctx.font = (capsule.fontWeight || 500) + " " + (capsule.fontSize || 33) + "px " + IMG_FONT;
   var contentW = ctx.measureText(capsule.name).width + capsule.hearts * 38 + capsule.beers * 46;
   capsule.symbols.forEach(function (sym) { contentW += ctx.measureText(sym.ch).width + 9; });
   var cursorX = x + (capsule.width - contentW) / 2;
@@ -1647,7 +1778,7 @@ function drawImgCapsule(ctx, capsule, x, y) {
   for (var bi = 0; bi < capsule.beers; bi += 1) {
     ctx.font = "32px " + IMG_FONT;
     ctx.fillText("🍺", cursorX, centerY + 2);
-    ctx.font = "500 33px " + IMG_FONT;
+    ctx.font = (capsule.fontWeight || 500) + " " + (capsule.fontSize || 33) + "px " + IMG_FONT;
     cursorX += 46;
   }
   ctx.fillStyle = capsule.fg;
@@ -1655,8 +1786,11 @@ function drawImgCapsule(ctx, capsule, x, y) {
   ctx.textBaseline = "alphabetic";
 }
 
-/* 一个战队一块：队名（+教练胶囊）在上，选手胶囊在下面自动换行 */
-function teamBlock(team, playerCapsules, coachCapsule) {
+/* 一个战队一块：队名胶囊（带战队标记颜色，+教练胶囊）在上，选手胶囊在下面自动换行。
+   teamMarkStates 不传时用全部战队标记；竞属合集只传主担/副担/雷区那部分。 */
+function teamBlock(team, playerCapsules, coachCapsule, teamMarkStates) {
+  var teamCapsule = teamImgCapsule(team,
+    teamMarkStates || teamMarksList(team));
   var pad = 18, headerH = 50 + (team.note ? 28 : 0);
   var innerW = IMG_COL_W - pad * 2;
   var lines = [], line = [], lineW = 0;
@@ -1681,15 +1815,18 @@ function teamBlock(team, playerCapsules, coachCapsule) {
       ctx.lineWidth = 2;
       ctx.stroke();
       var coachAreaW = coachCapsule ? coachCapsule.width + 66 : 0;
-      var teamFont = 37;
-      ctx.font = "700 " + teamFont + "px " + IMG_FONT;
-      while (ctx.measureText(team.name).width > innerW - coachAreaW && teamFont > 26) {
-        teamFont -= 2;
-        ctx.font = "700 " + teamFont + "px " + IMG_FONT;
+      /* 队名胶囊太宽（长英文队名+教练胶囊）时缩小字号塞进卡片 */
+      while (teamCapsule.width > innerW - coachAreaW && teamCapsule.fontSize > 24) {
+        teamCapsule.fontSize -= 2;
+        ctx.font = teamCapsule.fontWeight + " " + teamCapsule.fontSize + "px " + IMG_FONT;
+        var contentW = ctx.measureText(teamCapsule.name).width;
+        teamCapsule.symbols.forEach(function (sym) {
+          contentW += ctx.measureText(sym.ch).width + 9;
+        });
+        teamCapsule.width = Math.ceil(contentW) + CAP_PAD_X * 2;
       }
-      ctx.fillStyle = IMG_COLORS.text;
+      drawImgCapsule(ctx, teamCapsule, x + pad, y + pad - 1);
       ctx.textBaseline = "middle";
-      ctx.fillText(team.name, x + pad, y + pad + 25);
       if (team.note) {
         ctx.fillStyle = IMG_COLORS.dim;
         ctx.font = "500 25px " + IMG_FONT;
@@ -2038,9 +2175,18 @@ function generateLeagueImages(league) {
   ].filter(function (section) { return section.pairs.length > 0; });
   units = units.concat(extraUnits(sections, state.notes.cp.trim(), state.notes.lei.trim()));
 
-  var checkCount = 0, crossCount = 0, markedCount = 0;
+  var checkCount = 0, crossCount = 0, markedCount = 0, teamMarkedCount = 0;
   var counts = {};
   teams.forEach(function (team) {
+    var tList = teamMarksList(team);
+    if (tList.length > 0) {
+      teamMarkedCount += 1;
+      tList.forEach(function (mark) {
+        if (mark === "check") checkCount += 1;
+        if (mark === "cross") crossCount += 1;
+        counts[mark] = (counts[mark] || 0) + 1;
+      });
+    }
     var keys = [personKey(team.league, team.name, "教练", team.coach)];
     var positions = positionsFor(team);
     team.lanes.forEach(function (names, i) {
@@ -2072,7 +2218,7 @@ function generateLeagueImages(league) {
     titleBase: leagueName + " 属性图",
     saveLabel: leagueName,
     filenameBase: "2027" + leagueName + "属性图",
-    countsText: "已标记 " + markedCount + " 人 · ✓ " + checkCount + " · ✕ " + crossCount,
+    countsText: "已标记 " + markedCount + " 人" + (teamMarkedCount > 0 ? " · 队标 " + teamMarkedCount + " 队" : "") + " · ✓ " + checkCount + " · ✕ " + crossCount,
     footerText: league === "kjia"
       ? "名单仅供参考，具体以官方公布为准 · SYG 打野秋屿为 12月30日官宣加入"
       : league === "vctcn"
@@ -2099,12 +2245,12 @@ function generateLeagueImages(league) {
 function generateSummaryImages() {
   var SUMMARY_MARKS = ["zhudan", "fudan", "kecp", "youqing", "leiqu"];
   var counts = { zhudan: 0, fudan: 0, kecp: 0, youqing: 0, leiqu: 0 };
-  var totalPeople = 0;
+  var totalPeople = 0, totalTeams = 0;
   var units = [];
 
   LEAGUES.forEach(function (league) {
     var blocks = [];
-    var leaguePeople = 0;
+    var leaguePeople = 0, leagueTeams = 0;
     TEAMS.filter(function (team) { return team.league === league; }).forEach(function (team) {
       var capsules = [];
       PEOPLE.filter(function (person) {
@@ -2129,13 +2275,24 @@ function generateSummaryImages() {
           list.indexOf("kecp") !== -1 ? 1 : 0,
           list.indexOf("youqing") !== -1 ? 1 : 0));
       });
-      if (capsules.length > 0) blocks.push(teamBlock(team, capsules, null));
+      /* 战队本身标了主担/副担/雷区也进合集：队名胶囊上色，哪怕队里没人进合集 */
+      var teamSummaryMarks = teamMarksList(team).filter(function (mark) {
+        return mark === "zhudan" || mark === "fudan" || mark === "leiqu";
+      });
+      if (teamSummaryMarks.length > 0) {
+        teamSummaryMarks.forEach(function (mark) { counts[mark] += 1; });
+        totalTeams += 1;
+        leagueTeams += 1;
+      }
+      if (capsules.length > 0 || teamSummaryMarks.length > 0) {
+        blocks.push(teamBlock(team, capsules, null, teamSummaryMarks));
+      }
     });
     if (blocks.length === 0) return;
     var rowUnits = blocksToRowUnits(blocks);
     /* 联赛标题和它的第一行绑在一起 */
     var firstRow = rowUnits[0];
-    var peopleInLeague = leaguePeople;
+    var peopleInLeague = leaguePeople, teamsInLeague = leagueTeams;
     units.push({
       height: 62 + firstRow.height,
       draw: function (ctx, x, y) {
@@ -2145,7 +2302,7 @@ function generateSummaryImages() {
         var titleW = ctx.measureText(LEAGUE_LABEL[league]).width;
         ctx.fillStyle = IMG_COLORS.dim;
         ctx.font = "500 30px " + IMG_FONT;
-        ctx.fillText(peopleInLeague + " 人", x + titleW + 20, y + 42);
+        ctx.fillText(peopleInLeague + " 人" + (teamsInLeague > 0 ? " · " + teamsInLeague + " 队" : ""), x + titleW + 20, y + 42);
         firstRow.draw(ctx, x, y + 62);
       }
     });
@@ -2160,7 +2317,7 @@ function generateSummaryImages() {
   counts.kecp += Object.keys(cpPeople).length;
   counts.youqing += Object.keys(friendPeople).length;
 
-  if (totalPeople === 0 && state.cps.length === 0 && state.friends.length === 0) {
+  if (totalPeople === 0 && totalTeams === 0 && state.cps.length === 0 && state.friends.length === 0) {
     units.push({
       height: 190,
       draw: function (ctx, x, y) {
@@ -2173,7 +2330,7 @@ function generateSummaryImages() {
         ctx.fillStyle = IMG_COLORS.dim;
         ctx.font = "500 34px " + IMG_FONT;
         ctx.textAlign = "center";
-        ctx.fillText("还没有标主担、副担、雷区，也没有组CP或友情向", x + IMG_CONTENT_W / 2, y + 84);
+        ctx.fillText("还没有给人或战队标主担、副担、雷区，也没有组CP或友情向", x + IMG_CONTENT_W / 2, y + 84);
         ctx.fillText("标好或组好之后再来生成竞属合集图", x + IMG_CONTENT_W / 2, y + 134);
         ctx.textAlign = "left";
       }
@@ -2189,9 +2346,10 @@ function generateSummaryImages() {
 
   var countsParts = [];
   if (totalPeople > 0) countsParts.push("共 " + totalPeople + " 人");
+  if (totalTeams > 0) countsParts.push(totalTeams + " 队");
   if (state.cps.length > 0) countsParts.push("♥ CP " + state.cps.length + " 对");
   if (state.friends.length > 0) countsParts.push("友情向 " + state.friends.length + " 对");
-  if (countsParts.length === 0) countsParts.push("共 0 人");
+  if (countsParts.length === 0) countsParts.push("共 0 人 · 0 队");
 
   return renderImagePages({
     league: "summary",
@@ -2239,7 +2397,7 @@ function renderImageSheet() {
   var head = el("div", "sheet-head");
   var titleBox = el("div");
   titleBox.appendChild(el("h2", null, "生成图片"));
-  titleBox.appendChild(el("p", "hint", "每个联赛就一张图：战队两列卡片排布，宽度约1600px，手机打开不用放大就能看清，队多的联赛图会长一些。色卡图例、CP、友情向列表和备注都在图下方。竞属合集图把所有赛事里主担、副担、雷区的人，加上磕CP、友情向配对和备注，收成一张"));
+  titleBox.appendChild(el("p", "hint", "每个联赛就一张图：战队两列卡片排布，宽度约1600px，手机打开不用放大就能看清，队多的联赛图会长一些。色卡图例、CP、友情向列表和备注都在图下方。竞属合集图把所有赛事里主担、副担、雷区的人和战队，加上磕CP、友情向配对和备注，收成一张"));
   head.appendChild(titleBox);
   var close = el("button", "close-btn", "关闭");
   close.type = "button";
