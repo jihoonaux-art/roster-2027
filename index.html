@@ -262,7 +262,7 @@
     <p>KPL 18队、KGL 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
     <p>PEL 21队为转会期进行中的现注册阵容（按 2026刺激杯大名单与 12月26日挂牌公示交叉核实，试训/青训不计，挂牌选手认证前仍在原队）；2027春季赛最终名单 1月13日认证后更新。PEL 部分战队主教练未官宣，标「未公布」。</p>
     <p>IVL 10队为 2026秋季赛名单，2027夏季赛新名单公布后更新；只列主教练和监管者 / 求生者选手。</p>
-    <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。合集图只算主担、副担和雷区，CP自己写在CP备注里。</p>
+    <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。合集图把主担、副担、雷区的人和磕CP、友情向配对都收在一张图里，CP备注和雷点备注也附在图下方。</p>
     <div class="foot-actions" id="foot-actions"></div>
   </footer>
 </main>
@@ -1660,7 +1660,8 @@ function extraUnits(sections, noteCp, noteLei) {
             chunk.forEach(function (pair) {
               var color = pairColorOf(section.kind, pair.c);
               var pa = PERSON_BY_KEY[pair.a], pb = PERSON_BY_KEY[pair.b];
-              var pairText = pa.name + "（" + pa.team + "） × " + pb.name + "（" + pb.team + "）";
+              var pairText = pa.name + "（" + LEAGUE_LABEL[pa.league] + " · " + pa.team + "） × " +
+                pb.name + "（" + LEAGUE_LABEL[pb.league] + " · " + pb.team + "）";
               var pairFont = 32;
               ctx.font = "700 " + pairFont + "px " + IMG_FONT;
               while (ctx.measureText(pairText).width > innerW - 150 && pairFont > 23) {
@@ -1967,14 +1968,17 @@ function generateLeagueImages(league) {
   });
 }
 
-/* 合集图：所有赛事里只标了主担 / 副担 / 雷区的人抽出来合成一张。
-   只算这三个标记——好感、友担、磕CP、友情向、厌粉、微雷、菜了嘴、爱过、✓、✕
-   都不算、不出现；一个人同时有主担/副担和雷区时按这几个标记多色分段。
-   CP不自动进合集，自己写在CP备注里，合集图下方附CP备注 / 雷点备注。
+/* 合集图：一张图收齐——所有赛事里主担 / 副担 / 雷区的人（两列战队卡片），
+   加上全部磕CP配对、友情向配对（每一对按自己的颜色 + ♥/🍺 呈现，
+   列出两人名字和所属联赛 / 战队），下方再附 CP备注 / 雷点备注。
+   只标了磕CP / 友情向但还没组对的人也进合集（粉色♥ / 清爽色🍺胶囊）；
+   已经组对的人不再叠加单独的磕CP / 友情向色段，免得和配对颜色分不清，
+   配对本身在下方列表里完整呈现。其他标记（好感、友担、厌粉、微雷、
+   菜了嘴、爱过、✓、✕）不进合集。一个人同时有几个合集标记时多色分段。
    按 LEAGUES 遍历，以后新增联赛自动包含。 */
 function generateSummaryImages() {
-  var SUMMARY_MARKS = ["zhudan", "fudan", "leiqu"];
-  var counts = { zhudan: 0, fudan: 0, leiqu: 0 };
+  var SUMMARY_MARKS = ["zhudan", "fudan", "kecp", "youqing", "leiqu"];
+  var counts = { zhudan: 0, fudan: 0, kecp: 0, youqing: 0, leiqu: 0 };
   var totalPeople = 0;
   var units = [];
 
@@ -1986,15 +1990,24 @@ function generateSummaryImages() {
       PEOPLE.filter(function (person) {
         return person.league === league && person.team === team.name;
       }).forEach(function (person) {
+        var paired = pairsFor(person.key).length > 0;
+        var friendPaired = friendPairsFor(person.key).length > 0;
         var list = normalizeMarkList(state.marks[person.key])
-          .filter(function (mark) { return SUMMARY_MARKS.indexOf(mark) !== -1; });
+          .filter(function (mark) {
+            if (SUMMARY_MARKS.indexOf(mark) === -1) return false;
+            if (mark === "kecp" && paired) return false;
+            if (mark === "youqing" && friendPaired) return false;
+            return true;
+          });
         if (list.length === 0) return;
         list.forEach(function (mark) { counts[mark] += 1; });
         totalPeople += 1;
         leaguePeople += 1;
         var label = person.name + (person.position === "教练" ? "（教练）" : "");
         capsules.push(makeImgCapsule(label,
-          list.map(function (mark) { return MARK_BY_STATE[mark]; }), [], 0, 0));
+          list.map(function (mark) { return MARK_BY_STATE[mark]; }), [],
+          list.indexOf("kecp") !== -1 ? 1 : 0,
+          list.indexOf("youqing") !== -1 ? 1 : 0));
       });
       if (capsules.length > 0) blocks.push(teamBlock(team, capsules, null));
     });
@@ -2019,7 +2032,15 @@ function generateSummaryImages() {
     units = units.concat(rowUnits.slice(1));
   });
 
-  if (totalPeople === 0) {
+  /* 图例里磕CP / 友情向的人数：组了对的人也算（去重），
+     上面只数了没组对、单独标了的人，这里补上组对的人 */
+  var cpPeople = {}, friendPeople = {};
+  state.cps.forEach(function (pair) { cpPeople[pair.a] = true; cpPeople[pair.b] = true; });
+  state.friends.forEach(function (pair) { friendPeople[pair.a] = true; friendPeople[pair.b] = true; });
+  counts.kecp += Object.keys(cpPeople).length;
+  counts.youqing += Object.keys(friendPeople).length;
+
+  if (totalPeople === 0 && state.cps.length === 0 && state.friends.length === 0) {
     units.push({
       height: 190,
       draw: function (ctx, x, y) {
@@ -2032,28 +2053,40 @@ function generateSummaryImages() {
         ctx.fillStyle = IMG_COLORS.dim;
         ctx.font = "500 34px " + IMG_FONT;
         ctx.textAlign = "center";
-        ctx.fillText("还没有标主担、副担或雷区的人", x + IMG_CONTENT_W / 2, y + 84);
-        ctx.fillText("标好之后再来生成合集图", x + IMG_CONTENT_W / 2, y + 134);
+        ctx.fillText("还没有标主担、副担、雷区，也没有组CP或友情向", x + IMG_CONTENT_W / 2, y + 84);
+        ctx.fillText("标好或组好之后再来生成合集图", x + IMG_CONTENT_W / 2, y + 134);
         ctx.textAlign = "left";
       }
     });
   }
-  units = units.concat(extraUnits([], state.notes.cp.trim(), state.notes.lei.trim()));
+
+  /* 全部CP配对 + 全部友情向配对 + CP备注 / 雷点备注，都附在同一张合集图下方 */
+  var sections = [
+    { kind: "cp", title: "我的CP", pairs: state.cps },
+    { kind: "friend", title: "我的友情向", pairs: state.friends }
+  ].filter(function (section) { return section.pairs.length > 0; });
+  units = units.concat(extraUnits(sections, state.notes.cp.trim(), state.notes.lei.trim()));
+
+  var countsParts = [];
+  if (totalPeople > 0) countsParts.push("共 " + totalPeople + " 人");
+  if (state.cps.length > 0) countsParts.push("♥ CP " + state.cps.length + " 对");
+  if (state.friends.length > 0) countsParts.push("友情向 " + state.friends.length + " 对");
+  if (countsParts.length === 0) countsParts.push("共 0 人");
 
   return renderImagePages({
     league: "summary",
     seed: 2030,
     kicker: "所有赛事 · 喜欢和雷合集",
-    title: "主担 · 副担 + 雷区",
-    titleBase: "主担副担+雷区合集图",
+    title: "主担 · 副担 + 雷区 + CP",
+    titleBase: "主担副担+雷区+CP合集图",
     saveLabel: "合集",
-    filenameBase: "2027主担副担雷区合集",
-    countsText: "共 " + totalPeople + " 人",
-    footerText: "只算主担、副担、雷区 · CP自己写在CP备注里 · 名单仅供参考",
+    filenameBase: "2027主担副担雷区CP合集",
+    countsText: countsParts.join(" · "),
+    footerText: "主担、副担、雷区 + 磕CP、友情向配对 · 名单仅供参考",
     units: units,
     legendItems: SUMMARY_MARKS.map(function (mark) { return MARK_BY_STATE[mark]; }),
     legendCounts: counts,
-    legendNote: "只算主担、副担、雷区，其他标记不出现"
+    legendNote: "含主担、副担、雷区、磕CP、友情向"
   });
 }
 
@@ -2086,7 +2119,7 @@ function renderImageSheet() {
   var head = el("div", "sheet-head");
   var titleBox = el("div");
   titleBox.appendChild(el("h2", null, "生成图片"));
-  titleBox.appendChild(el("p", "hint", "每个联赛就一张图：战队两列卡片排布，宽度约1600px，手机打开不用放大就能看清，队多的联赛图会长一些。色卡图例、CP、友情向列表和备注都在图下方。合集图把所有赛事里只标了主担、副担、雷区的人抽出来，也是一张"));
+  titleBox.appendChild(el("p", "hint", "每个联赛就一张图：战队两列卡片排布，宽度约1600px，手机打开不用放大就能看清，队多的联赛图会长一些。色卡图例、CP、友情向列表和备注都在图下方。合集图把所有赛事里主担、副担、雷区的人，加上磕CP、友情向配对和备注，收成一张"));
   head.appendChild(titleBox);
   var close = el("button", "close-btn", "关闭");
   close.type = "button";
@@ -2103,7 +2136,7 @@ function renderImageSheet() {
     { id: "pel", label: "PEL" },
     { id: "ivl", label: "IVL" },
     { id: "all", label: "全部联赛" },
-    { id: "summary", label: "主担/副担+雷区 合集" }
+    { id: "summary", label: "主担/副担+雷区+CP 合集" }
   ].forEach(function (item) {
     var btn = el("button", "scope", item.label);
     btn.type = "button";
