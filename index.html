@@ -218,7 +218,11 @@
   .author-row{margin-top:1rem}
   .author-row label{display:block;font-size:.875rem;font-weight:700;margin-bottom:.375rem}
   .author-row label .dim{font-size:.75rem;font-weight:500;color:var(--dim)}
-  .author-input{width:100%;min-height:2.75rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:0 1rem;font-size:.9375rem;outline:none}
+  .author-options{display:flex;flex-wrap:wrap;gap:.5rem}
+  .author-option{flex:1 1 10rem;min-height:2.75rem;border-radius:999px;padding:.5rem .875rem;background:var(--surface-alt);color:var(--dim);font-size:.875rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+  .author-option[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+  .author-option.none{flex:0 1 auto}
+  .author-input{width:100%;min-height:2.75rem;margin-top:.5rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:0 1rem;font-size:.9375rem;outline:none}
   .author-input::placeholder{color:var(--dim)}
   .author-input:focus{border-color:var(--accent)}
   .scope-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
@@ -2098,8 +2102,9 @@ function renderImagePages(opts) {
       var legend = legendBlock(opts.legendItems, opts.legendCounts, opts.legendNote || "");
       var unitsH = opts.units.reduce(function (sum, unit) { return sum + unit.height; }, 0) +
         (opts.units.length > 0 ? IMG_UNIT_GAP * (opts.units.length - 1) : 0);
-      /* 填了填表人昵称，标题下方多一行胶囊；不填就不占地方，图和原来一样 */
-      var authorName = (state.author || "").trim();
+      /* 填了填表人昵称，标题下方多一行胶囊；不填就不占地方，图和原来一样。
+         用的是生成面板里当前选的那个ID（之前ID / 新ID / 不用），见 effectiveAuthor */
+      var authorName = effectiveAuthor();
       var titleH = IMG_TITLE_H + (authorName ? 64 : 0);
       var H = Math.max(1240,
         titleH + unitsH + IMG_UNIT_GAP + legend.height + IMG_FOOTER_H);
@@ -2397,13 +2402,52 @@ function generateSummaryImages() {
   });
 }
 
-/* 生成图片面板 */
-var imageState = { open: false, scope: "kpl", generating: false, images: [], error: "" };
+/* 生成图片面板
+   填表人ID的选择状态也放这里：previousAuthor 是打开面板时存着的旧ID，
+   authorMode 是这次选的用法（previous 用旧ID / new 输入新ID / none 不用），
+   authorDraft 是新ID输入框里的内容。 */
+var imageState = {
+  open: false, scope: "kpl", generating: false, images: [], error: "",
+  authorMode: "new", previousAuthor: "", authorDraft: "", authorDraftTouched: false
+};
+
+/* 这次生成图上要显示的填表人：按面板里选的模式取，不用昵称或新ID还没填时为空 */
+function effectiveAuthor() {
+  if (!imageState.open) return (state.author || "").trim();
+  if (imageState.authorMode === "previous") return imageState.previousAuthor;
+  if (imageState.authorMode === "new") return imageState.authorDraft.trim();
+  return "";
+}
+
+function setAuthorMode(mode) {
+  imageState.authorMode = mode;
+  if (mode === "previous") {
+    state.author = imageState.previousAuthor;
+    saveStore();
+  } else if (mode === "none") {
+    /* 不用昵称就是清空存着的，下次打开直接是输入框 */
+    state.author = "";
+    saveStore();
+  } else if (mode === "new" && imageState.authorDraftTouched) {
+    state.author = imageState.authorDraft;
+    saveStore();
+  }
+  renderImageSheet();
+  if (mode === "new") {
+    var input = document.getElementById("author-input");
+    if (input) input.focus();
+  }
+}
 
 function openImageSheet() {
   imageState.open = true;
   imageState.scope = state.tab;
   imageState.error = "";
+  /* 存过昵称就先给选项、默认用之前ID；没存过直接输入 */
+  imageState.previousAuthor = (state.author || "").trim();
+  imageState.authorMode = imageState.previousAuthor ? "previous" : "new";
+  imageState.authorDraft = "";
+  imageState.authorDraftTouched = false;
   renderImageSheet();
 }
 function closeImageSheet() {
@@ -2454,24 +2498,51 @@ function renderImageSheet() {
   card.appendChild(scopeRow);
 
   /* 填表人：填自己的ID昵称，生成的所有图（单联赛 / 全部 / 竞属合集）标题附近
-     都会显示「填表人：昵称」，不填就不显示；存本机浏览器，下次自动带出 */
+     都会显示「填表人：昵称」，不填就不显示；存本机浏览器。
+     存过昵称时打开先给选项：使用之前ID / 输入新ID / 不用昵称，
+     选了输入新ID才出现输入框，改完存成新昵称；没存过就直接显示输入框。 */
   var authorRow = el("div", "author-row");
+  var hasPrevious = imageState.previousAuthor.length > 0;
   var authorLabel = el("label", null, "填表人 ");
-  authorLabel.setAttribute("for", "author-input");
-  authorLabel.appendChild(el("span", "dim", "填你的ID / 昵称，会显示在生成图上；不填就不显示"));
+  if (imageState.authorMode === "new") authorLabel.setAttribute("for", "author-input");
+  authorLabel.appendChild(el("span", "dim", hasPrevious
+    ? "会显示在生成图上，选一个"
+    : "填你的ID / 昵称，会显示在生成图上；不填就不显示"));
   authorRow.appendChild(authorLabel);
-  var authorInput = el("input", "author-input");
-  authorInput.type = "text";
-  authorInput.id = "author-input";
-  authorInput.maxLength = 30;
-  authorInput.placeholder = "比如你的微博ID / 游戏昵称";
-  authorInput.value = state.author || "";
-  authorInput.setAttribute("autocomplete", "nickname");
-  authorInput.addEventListener("input", function () {
-    state.author = authorInput.value;
-    saveStore();
-  });
-  authorRow.appendChild(authorInput);
+  if (hasPrevious) {
+    var authorOptions = el("div", "author-options");
+    authorOptions.setAttribute("role", "group");
+    authorOptions.setAttribute("aria-label", "填表人ID选择");
+    [
+      { mode: "previous", label: "使用之前ID：" + imageState.previousAuthor, cls: "author-option" },
+      { mode: "new", label: "输入新ID", cls: "author-option" },
+      { mode: "none", label: "不用昵称", cls: "author-option none" }
+    ].forEach(function (item) {
+      var btn = el("button", item.cls, item.label);
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(imageState.authorMode === item.mode));
+      btn.addEventListener("click", function () { setAuthorMode(item.mode); });
+      authorOptions.appendChild(btn);
+    });
+    authorRow.appendChild(authorOptions);
+  }
+  if (imageState.authorMode === "new") {
+    var authorInput = el("input", "author-input");
+    authorInput.type = "text";
+    authorInput.id = "author-input";
+    authorInput.maxLength = 30;
+    authorInput.placeholder = hasPrevious ? "输入新ID / 昵称" : "比如你的微博ID / 游戏昵称";
+    authorInput.value = imageState.authorDraft;
+    authorInput.setAttribute("autocomplete", "nickname");
+    authorInput.addEventListener("input", function () {
+      imageState.authorDraft = authorInput.value;
+      imageState.authorDraftTouched = true;
+      /* 改完就存成新昵称（删空就是清空），下次打开会作为之前ID带出 */
+      state.author = authorInput.value;
+      saveStore();
+    });
+    authorRow.appendChild(authorInput);
+  }
   card.appendChild(authorRow);
 
   var gen = el("button", "gen-btn",
