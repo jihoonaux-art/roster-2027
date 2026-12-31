@@ -92,6 +92,8 @@
   .capsule.compact{padding:0 .5rem;font-size:13px}
   .capsule .sym{font-size:13px;font-weight:700}
   .capsule .nm{overflow-wrap:anywhere;line-height:1.25}
+  .capsule.multi{padding-left:.375rem;padding-right:.375rem}
+  .capsule .nm-pill{display:flex;align-items:center;gap:.25rem;background:rgba(255,255,255,.9);color:#1c1c22;border-radius:999px;padding:.1875rem .625rem;line-height:1.25}
   .empty{padding:4rem 0;text-align:center;font-size:.875rem;color:var(--dim)}
 
   footer{margin-top:2rem;border-top:1px solid var(--border);padding-top:1rem;font-size:.75rem;line-height:1.7;color:var(--dim)}
@@ -162,7 +164,7 @@
     <div class="head-row">
       <div>
         <h1>2027大名单</h1>
-        <p class="subtitle">点名字选标记颜色（主担 / 副担 / 好感…），自动保存</p>
+        <p class="subtitle">点名字选标记颜色，可多选叠加（主担 / 副担 / 磕CP…），自动保存</p>
       </div>
       <div class="totals" id="totals" aria-label="标记统计"></div>
     </div>
@@ -272,7 +274,8 @@ TEAMS.forEach(function (team) {
   });
 });
 
-/* 颜色沿用第一版：✓绿、✕红；属性9色按属性图图例，友担不用粉色、改杏色。 */
+/* 颜色沿用第一版：✓绿、✕红；属性色按属性图图例，友担用杏色，
+   只有「磕CP」是粉色。一个人可以同时有多个标记，胶囊按颜色分段显示。 */
 var MARK_DEFS = [
   { state:"check",    label:"打勾",       bg:"#e2f5e8", fg:"#0e8a44", border:"#8fd6ab", symbol:"✓" },
   { state:"cross",    label:"打叉 / 🈚",  bg:"#fde7e9", fg:"#d92d3a", border:"#f3a7ae", symbol:"✕" },
@@ -281,6 +284,7 @@ var MARK_DEFS = [
   { state:"haogan",   label:"好感",       bg:"#f7d94c", fg:"#5c4a00", border:"#e8c832" },
   { state:"aiguo",    label:"爱过",       bg:"#a8d8f0", fg:"#14506e", border:"#84c3e4" },
   { state:"youdan",   label:"友担",       bg:"#f2cf9e", fg:"#7c4d10", border:"#e3b978" },
+  { state:"kecp",     label:"磕CP",       bg:"#f9a8d4", fg:"#6d0f3c", border:"#ec6aa8" },
   { state:"yanfen",   label:"厌粉",       bg:"#c3aef0", fg:"#3d2a6e", border:"#a98fe0" },
   { state:"leiqu",    label:"雷区",       bg:"#4a5568", fg:"#ffffff", border:"#4a5568" },
   { state:"cailezui", label:"菜了嘴",     bg:"#2e7d6b", fg:"#ffffff", border:"#2e7d6b" },
@@ -292,6 +296,26 @@ function markLabel(state) {
   if (!state) return "未标记";
   var def = MARK_BY_STATE[state];
   return def ? def.label : "未标记";
+}
+/* 标记统一成数组：旧版单标记存的是一个字符串，这里兼容读入、不丢标记，
+   存储键不变；之后保存的就是数组。顺序按 MARK_DEFS 排，去重、去无效值。 */
+function normalizeMarkList(value) {
+  var raw = Array.isArray(value) ? value : (value ? [value] : []);
+  var seen = {};
+  raw.forEach(function (item) { if (MARK_BY_STATE[item]) seen[item] = true; });
+  return MARK_DEFS.filter(function (def) { return seen[def.state]; })
+    .map(function (def) { return def.state; });
+}
+function marksLabel(list) {
+  if (!list || list.length === 0) return "未标记";
+  return list.map(markLabel).join("、");
+}
+function segmentedBackground(defs) {
+  var step = 100 / defs.length;
+  var stops = defs.map(function (def, i) {
+    return def.bg + " " + (i * step) + "% " + ((i + 1) * step) + "%";
+  });
+  return "linear-gradient(90deg," + stops.join(",") + ")";
 }
 
 /* 打开时是干净的：没有预置标记；存储版本号升级后，旧版本的标记不再载入，
@@ -305,7 +329,8 @@ function loadMarks() {
       if (parsed && parsed.seeded && parsed.marks && typeof parsed.marks === "object") {
         var clean = {};
         Object.keys(parsed.marks).forEach(function (key) {
-          if (MARK_BY_STATE[parsed.marks[key]]) clean[key] = parsed.marks[key];
+          var list = normalizeMarkList(parsed.marks[key]);
+          if (list.length > 0) clean[key] = list;
         });
         return clean;
       }
@@ -347,14 +372,16 @@ function computeCounts() {
   var byState = {};
   var scope = scopeLeague();
   PEOPLE.forEach(function (person) {
-    var mark = state.marks[person.key];
-    if (!mark) return;
+    var list = normalizeMarkList(state.marks[person.key]);
+    if (list.length === 0) return;
     byLeague[person.league].marked += 1;
-    if (mark === "check") byLeague[person.league].check += 1;
-    if (mark === "cross") byLeague[person.league].cross += 1;
-    if (scope === "all" || person.league === scope) {
-      byState[mark] = (byState[mark] || 0) + 1;
-    }
+    list.forEach(function (mark) {
+      if (mark === "check") byLeague[person.league].check += 1;
+      if (mark === "cross") byLeague[person.league].cross += 1;
+      if (scope === "all" || person.league === scope) {
+        byState[mark] = (byState[mark] || 0) + 1;
+      }
+    });
   });
   return { byLeague: byLeague, byState: byState };
 }
@@ -367,10 +394,10 @@ function visibleTeams() {
     if (!isSearching && state.tab !== "all" && team.league !== state.tab) return;
     var teamMatches = isSearching && team.name.toLowerCase().indexOf(q) !== -1;
     function personVisible(position, name) {
-      var mark = state.marks[personKey(team.league, team.name, position, name)];
-      if (state.filter === "marked" && !mark) return false;
-      if (state.filter === "none" && mark) return false;
-      if (state.filter !== "all" && state.filter !== "marked" && state.filter !== "none" && mark !== state.filter) return false;
+      var list = normalizeMarkList(state.marks[personKey(team.league, team.name, position, name)]);
+      if (state.filter === "marked" && list.length === 0) return false;
+      if (state.filter === "none" && list.length > 0) return false;
+      if (state.filter !== "all" && state.filter !== "marked" && state.filter !== "none" && list.indexOf(state.filter) === -1) return false;
       if (isSearching && !teamMatches && name.toLowerCase().indexOf(q) === -1) return false;
       return true;
     }
@@ -392,18 +419,34 @@ function visibleTeams() {
 
 function capsule(team, position, name, compact) {
   var key = personKey(team.league, team.name, position, name);
-  var mark = state.marks[key];
-  var def = mark ? MARK_BY_STATE[mark] : null;
-  var btn = el("button", "capsule" + (compact ? " compact" : ""));
+  var list = normalizeMarkList(state.marks[key]);
+  var defs = list.map(function (mark) { return MARK_BY_STATE[mark]; });
+  var btn = el("button", "capsule" + (compact ? " compact" : "") + (defs.length > 1 ? " multi" : ""));
   btn.type = "button";
-  btn.setAttribute("aria-label", team.name + position + name + "，" + markLabel(mark) + "，点开选标记颜色");
-  if (def) {
-    btn.style.backgroundColor = def.bg;
-    btn.style.color = def.fg;
-    btn.style.borderColor = def.border;
-    if (def.symbol) btn.appendChild(el("span", "sym", def.symbol));
+  btn.setAttribute("aria-label", team.name + position + name + "，" + marksLabel(list) + "，点开选标记颜色（可多选）");
+  if (defs.length === 1) {
+    btn.style.backgroundColor = defs[0].bg;
+    btn.style.color = defs[0].fg;
+    btn.style.borderColor = defs[0].border;
+    if (defs[0].symbol) btn.appendChild(el("span", "sym", defs[0].symbol));
+    btn.appendChild(el("span", "nm", name));
+  } else if (defs.length > 1) {
+    /* 多个标记：胶囊底色按颜色等宽分段，名字放在奶白小胶囊上保证看得清 */
+    btn.style.background = segmentedBackground(defs);
+    btn.style.borderColor = "#d8d2c4";
+    var pill = el("span", "nm-pill");
+    defs.forEach(function (def) {
+      if (def.symbol) {
+        var sym = el("span", "sym", def.symbol);
+        sym.style.color = def.fg;
+        pill.appendChild(sym);
+      }
+    });
+    pill.appendChild(el("span", "nm", name));
+    btn.appendChild(pill);
+  } else {
+    btn.appendChild(el("span", "nm", name));
   }
-  btn.appendChild(el("span", "nm", name));
   btn.addEventListener("click", function () {
     state.selected = { key: key, league: team.league, team: team.name, position: position, name: name };
     renderPicker();
@@ -472,7 +515,7 @@ function render() {
   notice.hidden = !state.notice;
   notice.textContent = state.notice;
 
-  /* 色卡图例（属性9色在前，✓✕在后；点色卡只看这类） */
+  /* 色卡图例（属性色在前，✓✕在后；点色卡只看带这类标记的人） */
   var scope = scopeLeague();
   document.getElementById("legend-scope").textContent =
     (scope === "all" ? "全部联赛" : LEAGUE_LABEL[scope]) + "计数 · 点色卡只看这类";
@@ -605,11 +648,15 @@ function downloadStandalone() {
 
 function buildCopyText() {
   function label(key, name) {
-    var mark = state.marks[key];
-    if (!mark) return "○" + name;
-    var def = MARK_BY_STATE[mark];
-    if (def && def.symbol) return def.symbol + name;
-    return name + "（" + (def ? def.label : mark) + "）";
+    var list = normalizeMarkList(state.marks[key]);
+    if (list.length === 0) return "○" + name;
+    var symbols = "", attrs = [];
+    list.forEach(function (mark) {
+      var def = MARK_BY_STATE[mark];
+      if (def.symbol) symbols += def.symbol;
+      else attrs.push(def.label);
+    });
+    return symbols + name + (attrs.length > 0 ? "（" + attrs.join("、") + "）" : "");
   }
   var titles = {
     kpl: "【2027 KPL春季赛大名单】",
@@ -667,7 +714,7 @@ function renderPicker() {
   host.textContent = "";
   var person = state.selected;
   if (!person) return;
-  var current = state.marks[person.key];
+  var current = normalizeMarkList(state.marks[person.key]);
 
   var overlay = el("div", "overlay");
   overlay.setAttribute("role", "dialog");
@@ -686,9 +733,9 @@ function renderPicker() {
   var h2 = el("h2", null, person.name);
   h2.appendChild(el("span", "meta", person.team + " · " + person.position));
   titleBox.appendChild(h2);
-  titleBox.appendChild(el("p", "hint", "现在是「" + markLabel(current) + "」，选一个新标记"));
+  titleBox.appendChild(el("p", "hint", "可多选：点一下加、再点一下取消，「未标记」是清空。现在是「" + marksLabel(current) + "」"));
   head.appendChild(titleBox);
-  var close = el("button", "close-btn", "关闭");
+  var close = el("button", "close-btn", "完成");
   close.type = "button";
   close.addEventListener("click", closePicker);
   head.appendChild(close);
@@ -697,7 +744,8 @@ function renderPicker() {
   var grid = el("div", "picker-grid");
   var none = el("button", "pick");
   none.type = "button";
-  none.setAttribute("aria-pressed", String(!current));
+  none.setAttribute("aria-pressed", String(current.length === 0));
+  none.setAttribute("data-mark", "none");
   none.appendChild(el("span", "dim", "○"));
   none.appendChild(el("span", null, "未标记"));
   none.addEventListener("click", function () { pickMark("none"); });
@@ -706,8 +754,10 @@ function renderPicker() {
   MARK_DEFS.forEach(function (def) {
     var btn = el("button", "pick");
     btn.type = "button";
-    btn.setAttribute("aria-pressed", String(current === def.state));
-    btn.setAttribute("aria-label", "标为" + def.label);
+    var on = current.indexOf(def.state) !== -1;
+    btn.setAttribute("aria-pressed", String(on));
+    btn.setAttribute("aria-label", def.label + (on ? "，已选，点一下取消" : "，点一下加上"));
+    btn.setAttribute("data-mark", def.state);
     btn.style.backgroundColor = def.bg;
     btn.style.color = def.fg;
     btn.style.borderColor = def.border;
@@ -726,13 +776,24 @@ function closePicker() {
 }
 function pickMark(next) {
   if (!state.selected) return;
-  if (next === "none") delete state.marks[state.selected.key];
-  else state.marks[state.selected.key] = next;
+  var key = state.selected.key;
+  if (next === "none") {
+    delete state.marks[key];
+  } else {
+    var list = normalizeMarkList(state.marks[key]);
+    var at = list.indexOf(next);
+    if (at === -1) list.push(next); else list.splice(at, 1);
+    list = normalizeMarkList(list);
+    if (list.length === 0) delete state.marks[key];
+    else state.marks[key] = list;
+  }
   saveMarks(state.marks);
   state.notice = "";
-  state.selected = null;
+  /* 面板不关，方便连选几个；把焦点还给刚点的按钮 */
   renderPicker();
   render();
+  var btn = document.querySelector('#picker-host [data-mark="' + next + '"]');
+  if (btn) btn.focus();
 }
 
 document.getElementById("search").addEventListener("input", function (event) {
@@ -812,15 +873,18 @@ function generateLeagueImage(league) {
       measure.font = "500 36px " + IMG_FONT;
 
       function makeCapsule(team, position, name) {
-        var def = marks[personKey(team.league, team.name, position, name)];
-        def = def ? MARK_BY_STATE[def] : null;
-        var text = def && def.symbol ? def.symbol + " " + name : name;
+        var list = normalizeMarkList(marks[personKey(team.league, team.name, position, name)]);
+        var defs = list.map(function (mark) { return MARK_BY_STATE[mark]; });
+        var symbols = defs.filter(function (def) { return def.symbol; })
+          .map(function (def) { return def.symbol; }).join(" ");
+        var text = symbols ? symbols + " " + name : name;
         return {
           text: text,
           width: Math.ceil(measure.measureText(text).width) + capsulePadX * 2,
-          bg: def ? def.bg : IMG_COLORS.surface,
-          fg: def ? def.fg : IMG_COLORS.text,
-          border: def ? def.border : IMG_COLORS.border
+          defs: defs,
+          bg: defs.length === 1 ? defs[0].bg : IMG_COLORS.surface,
+          fg: defs.length === 1 ? defs[0].fg : IMG_COLORS.text,
+          border: defs.length === 1 ? defs[0].border : (defs.length > 1 ? "#d8d2c4" : IMG_COLORS.border)
         };
       }
 
@@ -882,12 +946,14 @@ function generateLeagueImage(league) {
       var checkCount = 0, crossCount = 0, markedCount = 0;
       var counts = {};
       leagueKeys.forEach(function (key) {
-        var mark = marks[key];
-        if (!mark) return;
+        var list = normalizeMarkList(marks[key]);
+        if (list.length === 0) return;
         markedCount += 1;
-        if (mark === "check") checkCount += 1;
-        if (mark === "cross") crossCount += 1;
-        counts[mark] = (counts[mark] || 0) + 1;
+        list.forEach(function (mark) {
+          if (mark === "check") checkCount += 1;
+          if (mark === "cross") crossCount += 1;
+          counts[mark] = (counts[mark] || 0) + 1;
+        });
       });
       ctx.font = "500 38px " + IMG_FONT;
       ctx.fillStyle = IMG_COLORS.dim;
@@ -920,12 +986,32 @@ function generateLeagueImage(league) {
       ctx.stroke();
 
       function drawCapsule(capsule, x, y) {
-        ctx.fillStyle = capsule.bg;
-        roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
-        ctx.fill();
-        ctx.strokeStyle = capsule.border;
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        if (capsule.defs && capsule.defs.length > 1) {
+          /* 多个标记：底色等宽分段，名字压在奶白小胶囊上 */
+          ctx.save();
+          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
+          ctx.clip();
+          var segW = capsule.width / capsule.defs.length;
+          capsule.defs.forEach(function (def, i) {
+            ctx.fillStyle = def.bg;
+            ctx.fillRect(x + i * segW, y, segW + 1, capsuleH);
+          });
+          ctx.restore();
+          ctx.strokeStyle = capsule.border;
+          ctx.lineWidth = 2;
+          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.92)";
+          roundRectPath(ctx, x + 18, y + 8, capsule.width - 36, capsuleH - 16, (capsuleH - 16) / 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = capsule.bg;
+          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
+          ctx.fill();
+          ctx.strokeStyle = capsule.border;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
         ctx.fillStyle = capsule.fg;
         ctx.font = "500 36px " + IMG_FONT;
         ctx.textAlign = "center";
@@ -965,7 +1051,7 @@ function generateLeagueImage(league) {
         });
 
         var coachW = Math.min(row.coach.width, coachColW);
-        var coachCapsule = { text: row.coach.text, width: coachW, bg: row.coach.bg, fg: row.coach.fg, border: row.coach.border };
+        var coachCapsule = { text: row.coach.text, width: coachW, defs: row.coach.defs, bg: row.coach.bg, fg: row.coach.fg, border: row.coach.border };
         drawCapsule(coachCapsule, coachX + (coachColW - coachW) / 2, centerY - capsuleH / 2);
 
         rowY += row.height;
