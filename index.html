@@ -216,7 +216,7 @@
     <div class="tabs" role="tablist" aria-label="联赛切换" id="tabs"></div>
     <input class="search" id="search" type="search" aria-label="搜索人名或俱乐部" placeholder="搜人名 / 俱乐部（五个联赛一起搜）" />
     <div class="actions">
-      <button type="button" class="btn primary" id="open-image">生成横版图片</button>
+      <button type="button" class="btn primary" id="open-image">生成图片</button>
       <button type="button" class="btn" id="copy-text">复制文字版</button>
     </div>
     <div class="filters" id="filters" aria-label="按标记筛选"></div>
@@ -262,7 +262,7 @@
     <p>KPL 18队、KGL 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
     <p>PEL 21队为转会期进行中的现注册阵容（按 2026刺激杯大名单与 12月26日挂牌公示交叉核实，试训/青训不计，挂牌选手认证前仍在原队）；2027春季赛最终名单 1月13日认证后更新。PEL 部分战队主教练未官宣，标「未公布」。</p>
     <p>IVL 10队为 2026秋季赛名单，2027夏季赛新名单公布后更新；只列主教练和监管者 / 求生者选手。</p>
-    <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片是横版属性图，下方会附上CP、友情向列表和备注。合集图只算主担、副担和雷区，CP自己写在CP备注里。</p>
+    <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。合集图只算主担、副担和雷区，CP自己写在CP备注里。</p>
     <div class="foot-actions" id="foot-actions"></div>
   </footer>
 </main>
@@ -1373,13 +1373,25 @@ document.addEventListener("keydown", function (event) {
 </script>
 <script>
 "use strict";
-/* 横版属性图：配色与页面第一版一致（奶白底、白卡、深色标题、藏青点缀），
-   版式为 战队名称 | 全部选手胶囊 | 教练，右侧色卡图例。纯本地 Canvas 绘制。 */
+/* 属性图（中间版）：不要超宽横图，也不要第一版那种一条超长图。
+   每个联赛就生成一张图、不拆分：宽约 1600px，战队两列卡片排布、选手胶囊自动换行，
+   高度随队数增长，行高紧凑；手机打开不用放大就能看清。合集图也是一张。
+   图例、CP / 友情向列表和备注都在图下方。配色与页面第一版一致
+   （奶白底、白卡、深色标题、藏青点缀），纯本地 Canvas 绘制。 */
 var IMG_COLORS = {
   bg: "#fbfaf7", surface: "#ffffff", text: "#1c1c22", dim: "#7c7c88",
   border: "#e7e3d8", accent: "#2f4b9f", star: "rgba(201, 162, 39, 0.16)"
 };
 var IMG_FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
+var IMG_W = 1600;                 /* 导出宽度约 1600px：不再超宽 */
+var IMG_MARGIN = 48;
+var IMG_CONTENT_W = IMG_W - IMG_MARGIN * 2;
+var IMG_COL_GAP = 24;
+var IMG_COL_W = (IMG_CONTENT_W - IMG_COL_GAP) / 2;   /* 战队两列 */
+var IMG_UNIT_GAP = 16;
+var IMG_TITLE_H = 164;
+var IMG_FOOTER_H = 56;
+var CAP_H = 52, CAP_GAP_X = 12, CAP_GAP_Y = 8, CAP_PAD_X = 20;
 
 function roundRectPath(ctx, x, y, w, h, r) {
   var radius = Math.min(r, w / 2, h / 2);
@@ -1422,487 +1434,456 @@ function seededRandom(seed) {
     return value / 2147483648;
   };
 }
-
-function generateLeagueImage(league) {
-  return new Promise(function (resolve, reject) {
-    try {
-      var marks = state.marks;
-      var teams = TEAMS.filter(function (team) { return team.league === league; });
-      var leagueName = LEAGUE_LABEL[league];
-
-      var W = league === "kjia" ? 2800 : 3200;
-      var margin = 72, legendW = 430, gap = 36;
-      var tableX = margin;
-      var tableW = W - margin * 2 - legendW - gap;
-      var legendX = tableX + tableW + gap;
-      var tablePad = 40, teamColW = 330, coachColW = 240, colGap = 28;
-      var playersX = tableX + tablePad + teamColW + colGap;
-      var playersW = tableW - tablePad * 2 - teamColW - coachColW - colGap * 2;
-      var coachX = playersX + playersW + colGap;
-
-      var capsuleH = 60, capsuleGapX = 14, capsuleGapY = 14, capsulePadX = 24;
-      var rowPadY = 20, headerH = 76, titleH = 250, footerH = 96;
-
-      var measure = document.createElement("canvas").getContext("2d");
-      if (!measure) throw new Error("当前浏览器不支持生成图片");
-      measure.font = "500 36px " + IMG_FONT;
-
-      function makeCapsule(team, position, name) {
-        var info = capsuleInfo(personKey(team.league, team.name, position, name));
-        var defs = info.defs;
-        var symbols = defs.filter(function (def) { return def.symbol; })
-          .map(function (def) { return { ch: def.symbol, fg: def.fg }; });
-        var width = measure.measureText(name).width;
-        symbols.forEach(function (sym) { width += measure.measureText(sym.ch).width + 10; });
-        width += info.hearts * 40 + info.beers * 48;
-        return {
-          name: name,
-          symbols: symbols,
-          hearts: info.hearts,
-          beers: info.beers || 0,
-          width: Math.ceil(width) + capsulePadX * 2,
-          defs: defs,
-          bg: defs.length === 1 ? defs[0].bg : IMG_COLORS.surface,
-          fg: defs.length === 1 ? defs[0].fg : IMG_COLORS.text,
-          border: defs.length === 1 ? defs[0].border : (defs.length > 1 ? "#d8d2c4" : IMG_COLORS.border)
-        };
+var imgMeasureCtx = null;
+function imgMeasure() {
+  if (!imgMeasureCtx) {
+    imgMeasureCtx = document.createElement("canvas").getContext("2d");
+    if (!imgMeasureCtx) throw new Error("当前浏览器不支持生成图片");
+  }
+  return imgMeasureCtx;
+}
+function wrapTextLines(text, maxWidth, font) {
+  var measure = imgMeasure();
+  measure.font = font;
+  var lines = [];
+  text.split("\n").forEach(function (paragraph) {
+    if (!paragraph) { lines.push(""); return; }
+    var line = "";
+    paragraph.split("").forEach(function (ch) {
+      if (line && measure.measureText(line + ch).width > maxWidth) {
+        lines.push(line);
+        line = ch;
+      } else {
+        line += ch;
       }
+    });
+    if (line) lines.push(line);
+  });
+  return lines;
+}
 
-      var rows = teams.map(function (team) {
-        var players = [];
-        var positions = positionsFor(team);
-        team.lanes.forEach(function (names, i) {
-          names.forEach(function (name) { players.push(makeCapsule(team, positions[i], name)); });
+/* 胶囊：名字 + ✓/✕符号 + 红色小爱心 / 🍺，多标记时底色等宽分段 */
+function makeImgCapsule(name, defs, symbols, hearts, beers) {
+  var measure = imgMeasure();
+  measure.font = "500 33px " + IMG_FONT;
+  var width = measure.measureText(name).width + hearts * 38 + beers * 46;
+  symbols.forEach(function (sym) { width += measure.measureText(sym.ch).width + 9; });
+  return {
+    name: name, defs: defs, symbols: symbols, hearts: hearts, beers: beers,
+    width: Math.ceil(width) + CAP_PAD_X * 2,
+    bg: defs.length === 1 ? defs[0].bg : IMG_COLORS.surface,
+    fg: defs.length === 1 ? defs[0].fg : IMG_COLORS.text,
+    border: defs.length === 1 ? defs[0].border : (defs.length > 1 ? "#d8d2c4" : IMG_COLORS.border)
+  };
+}
+function personImgCapsule(team, position, name) {
+  var info = capsuleInfo(personKey(team.league, team.name, position, name));
+  var symbols = info.defs.filter(function (def) { return def.symbol; })
+    .map(function (def) { return { ch: def.symbol, fg: def.fg }; });
+  return makeImgCapsule(name, info.defs, symbols, info.hearts, info.beers || 0);
+}
+function drawImgCapsule(ctx, capsule, x, y) {
+  if (capsule.defs && capsule.defs.length > 1) {
+    ctx.save();
+    roundRectPath(ctx, x, y, capsule.width, CAP_H, CAP_H / 2);
+    ctx.clip();
+    var segW = capsule.width / capsule.defs.length;
+    capsule.defs.forEach(function (def, i) {
+      ctx.fillStyle = def.bg;
+      ctx.fillRect(x + i * segW, y, segW + 1, CAP_H);
+    });
+    ctx.restore();
+    ctx.strokeStyle = capsule.border;
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, x, y, capsule.width, CAP_H, CAP_H / 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    roundRectPath(ctx, x + 16, y + 7, capsule.width - 32, CAP_H - 14, (CAP_H - 14) / 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = capsule.bg;
+    roundRectPath(ctx, x, y, capsule.width, CAP_H, CAP_H / 2);
+    ctx.fill();
+    ctx.strokeStyle = capsule.border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.font = "500 33px " + IMG_FONT;
+  var contentW = ctx.measureText(capsule.name).width + capsule.hearts * 38 + capsule.beers * 46;
+  capsule.symbols.forEach(function (sym) { contentW += ctx.measureText(sym.ch).width + 9; });
+  var cursorX = x + (capsule.width - contentW) / 2;
+  var centerY = y + CAP_H / 2;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  capsule.symbols.forEach(function (sym) {
+    ctx.fillStyle = sym.fg;
+    ctx.fillText(sym.ch, cursorX, centerY + 2);
+    cursorX += ctx.measureText(sym.ch).width + 9;
+  });
+  for (var hi = 0; hi < capsule.hearts; hi += 1) {
+    drawHeart(ctx, cursorX + 15, centerY, 28, HEART_COLOR);
+    cursorX += 38;
+  }
+  for (var bi = 0; bi < capsule.beers; bi += 1) {
+    ctx.font = "32px " + IMG_FONT;
+    ctx.fillText("🍺", cursorX, centerY + 2);
+    ctx.font = "500 33px " + IMG_FONT;
+    cursorX += 46;
+  }
+  ctx.fillStyle = capsule.fg;
+  ctx.fillText(capsule.name, cursorX, centerY + 2);
+  ctx.textBaseline = "alphabetic";
+}
+
+/* 一个战队一块：队名（+教练胶囊）在上，选手胶囊在下面自动换行 */
+function teamBlock(team, playerCapsules, coachCapsule) {
+  var pad = 18, headerH = 50 + (team.note ? 28 : 0);
+  var innerW = IMG_COL_W - pad * 2;
+  var lines = [], line = [], lineW = 0;
+  playerCapsules.forEach(function (capsule) {
+    var nextW = line.length === 0 ? capsule.width : lineW + CAP_GAP_X + capsule.width;
+    if (line.length > 0 && nextW > innerW) {
+      lines.push(line); line = [capsule]; lineW = capsule.width;
+    } else {
+      line.push(capsule); lineW = nextW;
+    }
+  });
+  if (line.length > 0) lines.push(line);
+  var linesH = lines.length > 0 ? lines.length * CAP_H + (lines.length - 1) * CAP_GAP_Y : 0;
+  var height = pad + headerH + 6 + linesH + pad;
+  return {
+    height: height,
+    draw: function (ctx, x, y, stretchH) {
+      ctx.fillStyle = IMG_COLORS.surface;
+      roundRectPath(ctx, x, y, IMG_COL_W, stretchH || height, 26);
+      ctx.fill();
+      ctx.strokeStyle = IMG_COLORS.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      var coachAreaW = coachCapsule ? coachCapsule.width + 66 : 0;
+      var teamFont = 37;
+      ctx.font = "700 " + teamFont + "px " + IMG_FONT;
+      while (ctx.measureText(team.name).width > innerW - coachAreaW && teamFont > 26) {
+        teamFont -= 2;
+        ctx.font = "700 " + teamFont + "px " + IMG_FONT;
+      }
+      ctx.fillStyle = IMG_COLORS.text;
+      ctx.textBaseline = "middle";
+      ctx.fillText(team.name, x + pad, y + pad + 25);
+      if (team.note) {
+        ctx.fillStyle = IMG_COLORS.dim;
+        ctx.font = "500 25px " + IMG_FONT;
+        ctx.fillText(team.note, x + pad, y + pad + 50 + 13);
+      }
+      ctx.textBaseline = "alphabetic";
+      if (coachCapsule) {
+        var coachX = x + IMG_COL_W - pad - coachCapsule.width;
+        ctx.fillStyle = IMG_COLORS.dim;
+        ctx.font = "500 25px " + IMG_FONT;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText("教练", coachX - 10, y + pad + 25);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        drawImgCapsule(ctx, coachCapsule, coachX, y + pad - 1);
+      }
+      var lineY = y + pad + headerH + 6;
+      lines.forEach(function (rowLine) {
+        var cx = x + pad;
+        rowLine.forEach(function (capsule) {
+          drawImgCapsule(ctx, capsule, cx, lineY);
+          cx += capsule.width + CAP_GAP_X;
         });
-        var lines = [], line = [], lineW = 0;
-        players.forEach(function (capsule) {
-          var nextW = line.length === 0 ? capsule.width : lineW + capsuleGapX + capsule.width;
-          if (line.length > 0 && nextW > playersW) {
-            lines.push(line); line = [capsule]; lineW = capsule.width;
-          } else {
-            line.push(capsule); lineW = nextW;
+        lineY += CAP_H + CAP_GAP_Y;
+      });
+    }
+  };
+}
+/* 两列一行：左右各一个战队块，行高取较高的一块 */
+function pairRowUnit(blocks) {
+  var height = Math.max.apply(null, blocks.map(function (block) { return block.height; }));
+  return {
+    height: height,
+    draw: function (ctx, x, y) {
+      blocks.forEach(function (block, i) {
+        block.draw(ctx, x + i * (IMG_COL_W + IMG_COL_GAP), y, height);
+      });
+    }
+  };
+}
+function blocksToRowUnits(blocks) {
+  var units = [];
+  for (var i = 0; i < blocks.length; i += 2) {
+    units.push(pairRowUnit(blocks.slice(i, i + 2)));
+  }
+  return units;
+}
+
+/* 图下方附区：CP / 友情向列表 + CP备注 / 雷点备注，全宽白卡，一张图里完整呈现。 */
+function extraUnits(sections, noteCp, noteLei) {
+  var units = [];
+  var pad = 28, innerW = IMG_CONTENT_W - pad * 2;
+  sections.forEach(function (section) {
+    for (var start = 0; start < section.pairs.length; start += section.pairs.length) {
+      (function (chunk, isFirst) {
+        var height = 24 + 46 + chunk.length * 66 - 12 + 24;
+        units.push({
+          height: height,
+          draw: function (ctx, x, y) {
+            ctx.fillStyle = IMG_COLORS.surface;
+            roundRectPath(ctx, x, y, IMG_CONTENT_W, height, 26);
+            ctx.fill();
+            ctx.strokeStyle = IMG_COLORS.border;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            var innerX = x + pad, cursorY = y + 24;
+            if (section.kind === "friend") {
+              ctx.font = "34px " + IMG_FONT;
+              ctx.textBaseline = "middle";
+              ctx.fillText("🍺", innerX, cursorY + 22);
+              ctx.textBaseline = "alphabetic";
+            } else {
+              drawHeart(ctx, innerX + 17, cursorY + 21, 32, HEART_COLOR);
+            }
+            ctx.fillStyle = IMG_COLORS.text;
+            ctx.font = "700 36px " + IMG_FONT;
+            var heading = section.title + (isFirst ? "" : "（续）");
+            ctx.fillText(heading, innerX + 52, cursorY + 35);
+            if (isFirst) {
+              var headingW = ctx.measureText(heading).width;
+              ctx.fillStyle = IMG_COLORS.dim;
+              ctx.font = "500 28px " + IMG_FONT;
+              ctx.fillText(section.pairs.length + " 对 · 每一对一个颜色、不会重复",
+                innerX + 52 + headingW + 20, cursorY + 34);
+            }
+            cursorY += 46;
+            chunk.forEach(function (pair) {
+              var color = pairColorOf(section.kind, pair.c);
+              var pa = PERSON_BY_KEY[pair.a], pb = PERSON_BY_KEY[pair.b];
+              var pairText = pa.name + "（" + pa.team + "） × " + pb.name + "（" + pb.team + "）";
+              var pairFont = 32;
+              ctx.font = "700 " + pairFont + "px " + IMG_FONT;
+              while (ctx.measureText(pairText).width > innerW - 150 && pairFont > 23) {
+                pairFont -= 2;
+                ctx.font = "700 " + pairFont + "px " + IMG_FONT;
+              }
+              var chipW = Math.min(innerW, ctx.measureText(pairText).width + 150);
+              ctx.fillStyle = color.bg;
+              roundRectPath(ctx, innerX, cursorY, chipW, 54, 27);
+              ctx.fill();
+              ctx.strokeStyle = color.border;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              if (section.kind === "friend") {
+                ctx.font = "32px " + IMG_FONT;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("🍺", innerX + 40, cursorY + 29);
+                ctx.fillText("🍺", innerX + chipW - 40, cursorY + 29);
+                ctx.font = "700 " + pairFont + "px " + IMG_FONT;
+              } else {
+                drawHeart(ctx, innerX + 36, cursorY + 27, 28, HEART_COLOR);
+                drawHeart(ctx, innerX + chipW - 36, cursorY + 27, 28, HEART_COLOR);
+              }
+              ctx.fillStyle = color.fg;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(pairText, innerX + chipW / 2, cursorY + 29);
+              ctx.textAlign = "left";
+              ctx.textBaseline = "alphabetic";
+              cursorY += 66;
+            });
           }
         });
-        if (line.length > 0) lines.push(line);
-        var contentH = lines.length * capsuleH + (lines.length - 1) * capsuleGapY;
-        return {
-          team: team, lines: lines, coach: makeCapsule(team, "教练", team.coach),
-          height: Math.max(contentH, capsuleH) + rowPadY * 2
-        };
-      });
-
-      var tableH = headerH + rows.reduce(function (sum, row) { return sum + row.height; }, 0) + tablePad;
-
-      /* 图下方附区：涉及本联赛选手的CP对、友情向对 + CP备注 / 雷点备注 */
-      function pairsInLeague(list) {
-        return list.filter(function (pair) {
-          return PERSON_BY_KEY[pair.a].league === league || PERSON_BY_KEY[pair.b].league === league;
-        });
-      }
-      var leaguePairSections = [
-        { kind: "cp", title: "我的CP", pairs: pairsInLeague(state.cps) },
-        { kind: "friend", title: "我的友情向", pairs: pairsInLeague(state.friends) }
-      ].filter(function (section) { return section.pairs.length > 0; });
-      var leaguePairCount = leaguePairSections.reduce(function (sum, section) {
-        return sum + section.pairs.length;
-      }, 0);
-      var noteCp = state.notes.cp.trim();
-      var noteLei = state.notes.lei.trim();
-      var extraInnerW = W - margin * 2 - 80;
-      function wrapLines(text, maxWidth, font) {
-        measure.font = font;
-        var lines = [];
-        text.split("\n").forEach(function (paragraph) {
-          if (!paragraph) { lines.push(""); return; }
-          var line = "";
-          paragraph.split("").forEach(function (ch) {
-            if (line && measure.measureText(line + ch).width > maxWidth) {
-              lines.push(line);
-              line = ch;
-            } else {
-              line += ch;
+      })(section.pairs.slice(start), start === 0);
+    }
+  });
+  var noteFont = "400 32px " + IMG_FONT;
+  [
+    { title: "CP备注", text: noteCp, heart: true },
+    { title: "雷点备注", text: noteLei, heart: false }
+  ].forEach(function (note) {
+    if (!note.text) return;
+    var allLines = wrapTextLines(note.text, innerW, noteFont);
+    for (var start = 0; start < allLines.length; start += allLines.length) {
+      (function (chunk, isFirst) {
+        var height = 24 + 44 + chunk.length * 46 + 24;
+        units.push({
+          height: height,
+          draw: function (ctx, x, y) {
+            ctx.fillStyle = IMG_COLORS.surface;
+            roundRectPath(ctx, x, y, IMG_CONTENT_W, height, 26);
+            ctx.fill();
+            ctx.strokeStyle = IMG_COLORS.border;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            var innerX = x + pad, cursorY = y + 24;
+            var titleX = innerX;
+            if (note.heart) {
+              drawHeart(ctx, innerX + 15, cursorY + 19, 28, HEART_COLOR);
+              titleX = innerX + 44;
             }
-          });
-          if (line) lines.push(line);
+            ctx.fillStyle = IMG_COLORS.text;
+            ctx.font = "700 35px " + IMG_FONT;
+            ctx.fillText(note.title + (isFirst ? "" : "（续）"), titleX, cursorY + 33);
+            ctx.font = noteFont;
+            chunk.forEach(function (line, lineIndex) {
+              ctx.fillText(line, innerX, cursorY + 44 + lineIndex * 46 + 34);
+            });
+          }
         });
-        return lines;
-      }
-      var noteFont = "400 36px " + IMG_FONT;
-      var bothNotes = noteCp && noteLei;
-      var noteColW = bothNotes ? (extraInnerW - 48) / 2 : extraInnerW;
-      var noteCpLines = noteCp ? wrapLines(noteCp, noteColW, noteFont) : [];
-      var noteLeiLines = noteLei ? wrapLines(noteLei, noteColW, noteFont) : [];
-      var extraH = 0;
-      if (leaguePairCount > 0 || noteCp || noteLei) {
-        extraH = 80;
-        leaguePairSections.forEach(function (section, i) {
-          if (i > 0) extraH += 36;
-          extraH += 64 + section.pairs.length * 72;
-        });
-        if (noteCp || noteLei) {
-          if (leaguePairCount > 0) extraH += 36;
-          extraH += 58 + Math.max(noteCpLines.length, noteLeiLines.length) * 50;
-        }
-      }
-      var H = titleH + tableH + (extraH > 0 ? 36 + extraH : 0) + footerH;
+      })(allLines.slice(start), start === 0);
+    }
+  });
+  return units;
+}
 
+/* 色卡图例：放在图下方，紧凑两行左右 */
+function legendBlock(items, counts, note) {
+  var pad = 28, innerW = IMG_CONTENT_W - pad * 2;
+  var measure = imgMeasure();
+  var rows = [], row = [], rowW = 0;
+  items.forEach(function (def) {
+    measure.font = "500 30px " + IMG_FONT;
+    var labelW = measure.measureText(def.label).width;
+    var countW = measure.measureText(String(counts[def.state] || 0)).width;
+    var itemW = 54 + 10 + labelW + 8 + countW;
+    var nextW = row.length === 0 ? itemW : rowW + 30 + itemW;
+    if (row.length > 0 && nextW > innerW) {
+      rows.push(row); row = [{ def: def, width: itemW }]; rowW = itemW;
+    } else {
+      row.push({ def: def, width: itemW }); rowW = nextW;
+    }
+  });
+  if (row.length > 0) rows.push(row);
+  var height = 20 + 38 + rows.length * 46 + (rows.length - 1) * 6 + 20;
+  return {
+    height: height,
+    draw: function (ctx, x, y) {
+      ctx.fillStyle = IMG_COLORS.surface;
+      roundRectPath(ctx, x, y, IMG_CONTENT_W, height, 26);
+      ctx.fill();
+      ctx.strokeStyle = IMG_COLORS.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = IMG_COLORS.text;
+      ctx.font = "700 33px " + IMG_FONT;
+      ctx.fillText("色卡图例", x + pad, y + 20 + 30);
+      if (note) {
+        ctx.fillStyle = IMG_COLORS.dim;
+        ctx.font = "500 27px " + IMG_FONT;
+        ctx.textAlign = "right";
+        ctx.fillText(note, x + IMG_CONTENT_W - pad, y + 20 + 29);
+        ctx.textAlign = "left";
+      }
+      var rowY = y + 20 + 38;
+      rows.forEach(function (itemsRow) {
+        var cx = x + pad;
+        itemsRow.forEach(function (item) {
+          var def = item.def;
+          ctx.fillStyle = def.bg;
+          roundRectPath(ctx, cx, rowY + 2, 54, 40, 12);
+          ctx.fill();
+          ctx.strokeStyle = def.border;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          if (def.heart) {
+            drawHeart(ctx, cx + 27, rowY + 23, 27, HEART_COLOR);
+          } else if (def.beer) {
+            ctx.font = "30px " + IMG_FONT;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("🍺", cx + 27, rowY + 24);
+            ctx.textAlign = "left";
+            ctx.textBaseline = "alphabetic";
+          } else if (def.symbol) {
+            ctx.fillStyle = def.fg;
+            ctx.font = "700 29px " + IMG_FONT;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(def.symbol, cx + 27, rowY + 24);
+            ctx.textAlign = "left";
+            ctx.textBaseline = "alphabetic";
+          }
+          ctx.fillStyle = IMG_COLORS.text;
+          ctx.font = "500 30px " + IMG_FONT;
+          ctx.fillText(def.label, cx + 64, rowY + 33);
+          var labelW = ctx.measureText(def.label).width;
+          ctx.fillStyle = IMG_COLORS.dim;
+          ctx.fillText(String(counts[def.state] || 0), cx + 64 + labelW + 8, rowY + 33);
+          cx += item.width + 30;
+        });
+        rowY += 52;
+      });
+    }
+  };
+}
+
+/* 把一组内容块渲染成一张图：宽度固定约 1600px，高度随内容增长，不拆分 */
+function renderImagePages(opts) {
+  return new Promise(function (resolve, reject) {
+    try {
+      var legend = legendBlock(opts.legendItems, opts.legendCounts, opts.legendNote || "");
+      var unitsH = opts.units.reduce(function (sum, unit) { return sum + unit.height; }, 0) +
+        (opts.units.length > 0 ? IMG_UNIT_GAP * (opts.units.length - 1) : 0);
+      var H = Math.max(1240,
+        IMG_TITLE_H + unitsH + IMG_UNIT_GAP + legend.height + IMG_FOOTER_H);
       var canvas = document.createElement("canvas");
-      canvas.width = W; canvas.height = H;
+      canvas.width = IMG_W; canvas.height = H;
       var ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("当前浏览器不支持生成图片");
-
       ctx.fillStyle = IMG_COLORS.bg;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, 0, IMG_W, H);
       ctx.fillStyle = IMG_COLORS.star;
-      var rand = seededRandom({ kpl: 2027, kjia: 2028, vctcn: 2029, pel: 2031, ivl: 2033 }[league]);
-      for (var s = 0; s < 110; s += 1) drawStar(ctx, rand() * W, rand() * H, 9 + rand() * 18);
+      var rand = seededRandom(opts.seed);
+      for (var s = 0; s < 90; s += 1) drawStar(ctx, rand() * IMG_W, rand() * H, 7 + rand() * 13);
 
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = IMG_COLORS.accent;
-      ctx.font = "700 42px " + IMG_FONT;
-      ctx.fillText(league === "vctcn" ? "2027 Kickoff" : league === "pel" ? "转会期进行中 · 1月13日认证后更新" : league === "ivl" ? "2026 秋季赛 · 2027夏季赛新名单公布后更新" : "2027 春季赛", margin, 84);
+      ctx.font = "700 30px " + IMG_FONT;
+      ctx.fillText(opts.kicker, IMG_MARGIN, 56);
       ctx.fillStyle = IMG_COLORS.text;
-      ctx.font = "800 118px " + IMG_FONT;
-      ctx.fillText(leagueName + " 属性图", margin, 212);
-
-      var leagueKeys = [];
-      teams.forEach(function (team) {
-        leagueKeys.push(personKey(team.league, team.name, "教练", team.coach));
-        var positions = positionsFor(team);
-        team.lanes.forEach(function (names, i) {
-          names.forEach(function (name) {
-            leagueKeys.push(personKey(team.league, team.name, positions[i], name));
-          });
-        });
-      });
-      var checkCount = 0, crossCount = 0, markedCount = 0;
-      var counts = {};
-      leagueKeys.forEach(function (key) {
-        var list = normalizeMarkList(marks[key]);
-        var paired = pairsFor(key).length > 0;
-        var friendPaired = friendPairsFor(key).length > 0;
-        if (list.length === 0 && !paired && !friendPaired) return;
-        markedCount += 1;
-        list.forEach(function (mark) {
-          if (mark === "check") checkCount += 1;
-          if (mark === "cross") crossCount += 1;
-          counts[mark] = (counts[mark] || 0) + 1;
-        });
-        if (paired && list.indexOf("kecp") === -1) counts.kecp = (counts.kecp || 0) + 1;
-        if (friendPaired && list.indexOf("youqing") === -1) counts.youqing = (counts.youqing || 0) + 1;
-      });
-      ctx.font = "500 38px " + IMG_FONT;
+      ctx.font = "800 72px " + IMG_FONT;
+      ctx.fillText(opts.title, IMG_MARGIN, 140);
       ctx.fillStyle = IMG_COLORS.dim;
+      ctx.font = "500 29px " + IMG_FONT;
       ctx.textAlign = "right";
-      ctx.fillText("已标记 " + markedCount + " 人 · ✓ " + checkCount + " · ✕ " + crossCount, W - margin, 200);
+      ctx.fillText(opts.countsText, IMG_W - IMG_MARGIN, 132);
       ctx.textAlign = "left";
       ctx.fillStyle = IMG_COLORS.accent;
-      ctx.fillRect(margin, titleH - 18, W - margin * 2, 4);
+      ctx.fillRect(IMG_MARGIN, IMG_TITLE_H - 14, IMG_CONTENT_W, 4);
 
-      var tableY = titleH;
-      ctx.fillStyle = IMG_COLORS.surface;
-      roundRectPath(ctx, tableX, tableY, tableW, tableH, 36);
-      ctx.fill();
-      ctx.strokeStyle = IMG_COLORS.border;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      var cursorY = IMG_TITLE_H;
+      opts.units.forEach(function (unit) {
+        unit.draw(ctx, IMG_MARGIN, cursorY);
+        cursorY += unit.height + IMG_UNIT_GAP;
+      });
+      legend.draw(ctx, IMG_MARGIN, cursorY);
 
       ctx.fillStyle = IMG_COLORS.dim;
-      ctx.font = "700 36px " + IMG_FONT;
-      var headerBaseline = tableY + 54;
-      ctx.fillText("战队名称", tableX + tablePad, headerBaseline);
-      ctx.textAlign = "center";
-      ctx.fillText("全部选手", playersX + playersW / 2, headerBaseline);
-      ctx.fillText("教练", coachX + coachColW / 2, headerBaseline);
-      ctx.textAlign = "left";
-      ctx.strokeStyle = IMG_COLORS.border;
-      ctx.beginPath();
-      ctx.moveTo(tableX + tablePad, tableY + headerH);
-      ctx.lineTo(tableX + tableW - tablePad, tableY + headerH);
-      ctx.stroke();
-
-      function drawCapsule(capsule, x, y) {
-        if (capsule.defs && capsule.defs.length > 1) {
-          /* 多个标记：底色等宽分段，名字压在奶白小胶囊上 */
-          ctx.save();
-          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
-          ctx.clip();
-          var segW = capsule.width / capsule.defs.length;
-          capsule.defs.forEach(function (def, i) {
-            ctx.fillStyle = def.bg;
-            ctx.fillRect(x + i * segW, y, segW + 1, capsuleH);
-          });
-          ctx.restore();
-          ctx.strokeStyle = capsule.border;
-          ctx.lineWidth = 2;
-          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
-          ctx.stroke();
-          ctx.fillStyle = "rgba(255,255,255,0.92)";
-          roundRectPath(ctx, x + 18, y + 8, capsule.width - 36, capsuleH - 16, (capsuleH - 16) / 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = capsule.bg;
-          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
-          ctx.fill();
-          ctx.strokeStyle = capsule.border;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-        /* 符号、红色小爱心、名字依次排，整体居中 */
-        ctx.font = "500 36px " + IMG_FONT;
-        var contentW = ctx.measureText(capsule.name).width + capsule.hearts * 40 + (capsule.beers || 0) * 48;
-        capsule.symbols.forEach(function (sym) {
-          contentW += ctx.measureText(sym.ch).width + 10;
-        });
-        var cursorX = x + (capsule.width - contentW) / 2;
-        var centerY = y + capsuleH / 2;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        capsule.symbols.forEach(function (sym) {
-          ctx.fillStyle = sym.fg;
-          ctx.fillText(sym.ch, cursorX, centerY + 2);
-          cursorX += ctx.measureText(sym.ch).width + 10;
-        });
-        for (var hi = 0; hi < capsule.hearts; hi += 1) {
-          drawHeart(ctx, cursorX + 16, centerY, 30, HEART_COLOR);
-          cursorX += 40;
-        }
-        for (var bi = 0; bi < (capsule.beers || 0); bi += 1) {
-          ctx.font = "34px " + IMG_FONT;
-          ctx.fillText("🍺", cursorX, centerY + 2);
-          ctx.font = "500 36px " + IMG_FONT;
-          cursorX += 48;
-        }
-        ctx.fillStyle = capsule.fg;
-        ctx.fillText(capsule.name, cursorX, centerY + 2);
-        ctx.textBaseline = "alphabetic";
+      var footerFont = 26;
+      ctx.font = "400 " + footerFont + "px " + IMG_FONT;
+      while (ctx.measureText(opts.footerText).width > IMG_CONTENT_W - 190 && footerFont > 20) {
+        footerFont -= 1;
+        ctx.font = "400 " + footerFont + "px " + IMG_FONT;
       }
-
-      var rowY = tableY + headerH;
-      rows.forEach(function (row, rowIndex) {
-        var centerY = rowY + row.height / 2;
-        var teamFont = 40;
-        ctx.font = "700 " + teamFont + "px " + IMG_FONT;
-        while (ctx.measureText(row.team.name).width > teamColW && teamFont > 28) {
-          teamFont -= 2;
-          ctx.font = "700 " + teamFont + "px " + IMG_FONT;
-        }
-        ctx.fillStyle = IMG_COLORS.text;
-        ctx.textBaseline = "middle";
-        ctx.fillText(row.team.name, tableX + tablePad, row.team.note ? centerY - 22 : centerY + 2);
-        if (row.team.note) {
-          ctx.fillStyle = IMG_COLORS.dim;
-          ctx.font = "500 30px " + IMG_FONT;
-          ctx.fillText(row.team.note, tableX + tablePad, centerY + 30);
-        }
-        ctx.textBaseline = "alphabetic";
-
-        var lineY = rowY + rowPadY;
-        row.lines.forEach(function (line) {
-          var x = playersX;
-          line.forEach(function (capsule) {
-            drawCapsule(capsule, x, lineY);
-            x += capsule.width + capsuleGapX;
-          });
-          lineY += capsuleH + capsuleGapY;
-        });
-
-        var coachW = Math.min(row.coach.width, coachColW);
-        var coachCapsule = Object.assign({}, row.coach, { width: coachW });
-        drawCapsule(coachCapsule, coachX + (coachColW - coachW) / 2, centerY - capsuleH / 2);
-
-        rowY += row.height;
-        if (rowIndex < rows.length - 1) {
-          ctx.strokeStyle = IMG_COLORS.border;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(tableX + tablePad, rowY);
-          ctx.lineTo(tableX + tableW - tablePad, rowY);
-          ctx.stroke();
-        }
-      });
-
-      /* 右侧色卡图例 */
-      ctx.fillStyle = IMG_COLORS.surface;
-      roundRectPath(ctx, legendX, tableY, legendW, tableH, 36);
-      ctx.fill();
-      ctx.strokeStyle = IMG_COLORS.border;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = IMG_COLORS.text;
-      ctx.font = "700 40px " + IMG_FONT;
-      ctx.fillText("色卡图例", legendX + 40, tableY + 66);
-      ctx.strokeStyle = IMG_COLORS.border;
-      ctx.beginPath();
-      ctx.moveTo(legendX + 40, tableY + headerH);
-      ctx.lineTo(legendX + legendW - 40, tableY + headerH);
-      ctx.stroke();
-
-      var legendItems = MARK_DEFS.slice(2).concat(MARK_DEFS.slice(0, 2));
-      var itemH = Math.min(118, (tableH - headerH - 40) / legendItems.length);
-      legendItems.forEach(function (def, i) {
-        var y = tableY + headerH + 28 + i * itemH;
-        ctx.fillStyle = def.bg;
-        roundRectPath(ctx, legendX + 40, y, 92, 46, 14);
-        ctx.fill();
-        ctx.strokeStyle = def.border;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        if (def.heart) {
-          drawHeart(ctx, legendX + 86, y + 24, 32, HEART_COLOR);
-        } else if (def.beer) {
-          ctx.font = "36px " + IMG_FONT;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("🍺", legendX + 86, y + 25);
-          ctx.textAlign = "left";
-          ctx.textBaseline = "alphabetic";
-        } else if (def.symbol) {
-          ctx.fillStyle = def.fg;
-          ctx.font = "700 34px " + IMG_FONT;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(def.symbol, legendX + 86, y + 25);
-          ctx.textAlign = "left";
-          ctx.textBaseline = "alphabetic";
-        }
-        ctx.fillStyle = IMG_COLORS.text;
-        ctx.font = "500 38px " + IMG_FONT;
-        ctx.fillText(def.label, legendX + 160, y + 38);
-        ctx.fillStyle = IMG_COLORS.dim;
-        ctx.textAlign = "right";
-        ctx.fillText(String(counts[def.state] || 0), legendX + legendW - 40, y + 38);
-        ctx.textAlign = "left";
-        if (i < legendItems.length - 1) {
-          ctx.strokeStyle = IMG_COLORS.border;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(legendX + 40, y + itemH - 18);
-          ctx.lineTo(legendX + legendW - 40, y + itemH - 18);
-          ctx.stroke();
-        }
-      });
-
-      /* 图下方附区：CP列表 + 备注 */
-      if (extraH > 0) {
-        var extraY = titleH + tableH + 36;
-        ctx.fillStyle = IMG_COLORS.surface;
-        roundRectPath(ctx, margin, extraY, W - margin * 2, extraH, 36);
-        ctx.fill();
-        ctx.strokeStyle = IMG_COLORS.border;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        var cursorY = extraY + 40;
-        var innerX = margin + 40;
-        leaguePairSections.forEach(function (section, sectionIndex) {
-          if (sectionIndex > 0) cursorY += 36;
-          if (section.kind === "friend") {
-            ctx.font = "38px " + IMG_FONT;
-            ctx.textBaseline = "middle";
-            ctx.fillText("🍺", innerX, cursorY + 24);
-            ctx.textBaseline = "alphabetic";
-          } else {
-            drawHeart(ctx, innerX + 18, cursorY + 22, 34, HEART_COLOR);
-          }
-          ctx.fillStyle = IMG_COLORS.text;
-          ctx.font = "700 40px " + IMG_FONT;
-          ctx.fillText(section.title, innerX + 56, cursorY + 38);
-          var titleW = ctx.measureText(section.title).width;
-          ctx.fillStyle = IMG_COLORS.dim;
-          ctx.font = "500 32px " + IMG_FONT;
-          ctx.fillText(section.pairs.length + " 对 · 每一对一个颜色、不会重复",
-            innerX + 56 + titleW + 24, cursorY + 36);
-          cursorY += 64;
-          section.pairs.forEach(function (pair) {
-            var color = pairColorOf(section.kind, pair.c);
-            var pa = PERSON_BY_KEY[pair.a], pb = PERSON_BY_KEY[pair.b];
-            var pairText = pa.name + "（" + pa.team + "） × " + pb.name + "（" + pb.team + "）";
-            var pairFont = 36;
-            ctx.font = "700 " + pairFont + "px " + IMG_FONT;
-            while (ctx.measureText(pairText).width > extraInnerW - 190 && pairFont > 24) {
-              pairFont -= 2;
-              ctx.font = "700 " + pairFont + "px " + IMG_FONT;
-            }
-            var chipW = Math.min(extraInnerW, ctx.measureText(pairText).width + 190);
-            ctx.fillStyle = color.bg;
-            roundRectPath(ctx, innerX, cursorY, chipW, 58, 29);
-            ctx.fill();
-            ctx.strokeStyle = color.border;
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            if (section.kind === "friend") {
-              ctx.font = "34px " + IMG_FONT;
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText("🍺", innerX + 42, cursorY + 31);
-              ctx.fillText("🍺", innerX + chipW - 42, cursorY + 31);
-              ctx.font = "700 " + pairFont + "px " + IMG_FONT;
-            } else {
-              drawHeart(ctx, innerX + 38, cursorY + 29, 30, HEART_COLOR);
-              drawHeart(ctx, innerX + chipW - 38, cursorY + 29, 30, HEART_COLOR);
-            }
-            ctx.fillStyle = color.fg;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(pairText, innerX + chipW / 2, cursorY + 31);
-            ctx.textAlign = "left";
-            ctx.textBaseline = "alphabetic";
-            cursorY += 72;
-          });
-        });
-        if (noteCp || noteLei) {
-          if (leaguePairCount > 0) cursorY += 36;
-          var noteCols = [];
-          if (noteCp) noteCols.push({ title: "CP备注", lines: noteCpLines, heart: true });
-          if (noteLei) noteCols.push({ title: "雷点备注", lines: noteLeiLines, heart: false });
-          noteCols.forEach(function (col, colIndex) {
-            var colX = innerX + (bothNotes ? colIndex * (noteColW + 48) : 0);
-            var titleX = colX;
-            if (col.heart) {
-              drawHeart(ctx, colX + 16, cursorY + 20, 30, HEART_COLOR);
-              titleX = colX + 46;
-            }
-            ctx.fillStyle = IMG_COLORS.text;
-            ctx.font = "700 38px " + IMG_FONT;
-            ctx.fillText(col.title, titleX, cursorY + 34);
-            ctx.fillStyle = IMG_COLORS.text;
-            ctx.font = noteFont;
-            col.lines.forEach(function (line, lineIndex) {
-              ctx.fillText(line, colX, cursorY + 58 + lineIndex * 50 + 36);
-            });
-          });
-        }
-      }
-
-      ctx.fillStyle = IMG_COLORS.dim;
-      ctx.font = "400 32px " + IMG_FONT;
-      ctx.fillText(
-        league === "kjia"
-          ? "名单仅供参考，具体以官方公布为准 · SYG 打野秋屿为 12月30日官宣加入"
-          : league === "vctcn"
-            ? "名单仅供参考，具体以官方公布为准 · XLG 第五人未公布 · TYLOO 主教练 pipsoN 为媒体报道"
-            : league === "pel"
-              ? "转会期进行中，现注册阵容 · 2027春季赛最终名单1月13日认证后更新 · 教练未公布为未官宣"
-              : league === "ivl"
-                ? "2026秋季赛名单 · 2027夏季赛新名单公布后更新 · 名单仅供参考，具体以官方公布为准"
-              : "名单仅供参考，具体以官方公布为准",
-        margin, H - 40
-      );
+      ctx.fillText(opts.footerText, IMG_MARGIN, H - 22);
+      ctx.font = "400 26px " + IMG_FONT;
       ctx.textAlign = "right";
-      ctx.fillText("2027大名单", W - margin, H - 40);
+      ctx.fillText("2027大名单", IMG_W - IMG_MARGIN, H - 22);
       ctx.textAlign = "left";
 
       canvas.toBlob(function (blob) {
         if (!blob) { reject(new Error("图片生成失败，再试一次")); return; }
-        resolve({
-          league: league,
-          saveLabel: leagueName,
-          title: leagueName + " 属性图",
+        resolve([{
+          league: opts.league,
+          saveLabel: opts.saveLabel,
+          title: opts.titleBase,
           blob: blob,
           url: URL.createObjectURL(blob),
-          filename: "2027" + leagueName + "属性图.png",
-          width: W, height: H
-        });
+          filename: opts.filenameBase + ".png",
+          width: IMG_W, height: H
+        }]);
       }, "image/png");
     } catch (e) {
       reject(e);
@@ -1910,317 +1891,169 @@ function generateLeagueImage(league) {
   });
 }
 
+function generateLeagueImages(league) {
+  var teams = TEAMS.filter(function (team) { return team.league === league; });
+  var leagueName = LEAGUE_LABEL[league];
+
+  var blocks = teams.map(function (team) {
+    var players = [];
+    var positions = positionsFor(team);
+    team.lanes.forEach(function (names, i) {
+      names.forEach(function (name) { players.push(personImgCapsule(team, positions[i], name)); });
+    });
+    return teamBlock(team, players, personImgCapsule(team, "教练", team.coach));
+  });
+  var units = blocksToRowUnits(blocks);
+
+  /* 图下方附区：涉及本联赛选手的CP对、友情向对 + CP备注 / 雷点备注 */
+  function pairsInLeague(list) {
+    return list.filter(function (pair) {
+      return PERSON_BY_KEY[pair.a].league === league || PERSON_BY_KEY[pair.b].league === league;
+    });
+  }
+  var sections = [
+    { kind: "cp", title: "我的CP", pairs: pairsInLeague(state.cps) },
+    { kind: "friend", title: "我的友情向", pairs: pairsInLeague(state.friends) }
+  ].filter(function (section) { return section.pairs.length > 0; });
+  units = units.concat(extraUnits(sections, state.notes.cp.trim(), state.notes.lei.trim()));
+
+  var checkCount = 0, crossCount = 0, markedCount = 0;
+  var counts = {};
+  teams.forEach(function (team) {
+    var keys = [personKey(team.league, team.name, "教练", team.coach)];
+    var positions = positionsFor(team);
+    team.lanes.forEach(function (names, i) {
+      names.forEach(function (name) { keys.push(personKey(team.league, team.name, positions[i], name)); });
+    });
+    keys.forEach(function (key) {
+      var list = normalizeMarkList(state.marks[key]);
+      var paired = pairsFor(key).length > 0;
+      var friendPaired = friendPairsFor(key).length > 0;
+      if (list.length === 0 && !paired && !friendPaired) return;
+      markedCount += 1;
+      list.forEach(function (mark) {
+        if (mark === "check") checkCount += 1;
+        if (mark === "cross") crossCount += 1;
+        counts[mark] = (counts[mark] || 0) + 1;
+      });
+      if (paired && list.indexOf("kecp") === -1) counts.kecp = (counts.kecp || 0) + 1;
+      if (friendPaired && list.indexOf("youqing") === -1) counts.youqing = (counts.youqing || 0) + 1;
+    });
+  });
+
+  return renderImagePages({
+    league: league,
+    seed: { kpl: 2027, kjia: 2028, vctcn: 2029, pel: 2031, ivl: 2033 }[league],
+    kicker: league === "vctcn" ? "2027 Kickoff" :
+      league === "pel" ? "转会期进行中 · 1月13日认证后更新" :
+      league === "ivl" ? "2026 秋季赛 · 2027夏季赛新名单公布后更新" : "2027 春季赛",
+    title: leagueName + " 属性图",
+    titleBase: leagueName + " 属性图",
+    saveLabel: leagueName,
+    filenameBase: "2027" + leagueName + "属性图",
+    countsText: "已标记 " + markedCount + " 人 · ✓ " + checkCount + " · ✕ " + crossCount,
+    footerText: league === "kjia"
+      ? "名单仅供参考，具体以官方公布为准 · SYG 打野秋屿为 12月30日官宣加入"
+      : league === "vctcn"
+        ? "名单仅供参考，具体以官方公布为准 · XLG 第五人未公布 · TYLOO 主教练 pipsoN 为媒体报道"
+        : league === "pel"
+          ? "转会期进行中，现注册阵容 · 2027春季赛最终名单1月13日认证后更新"
+          : league === "ivl"
+            ? "2026秋季赛名单 · 2027夏季赛新名单公布后更新 · 名单仅供参考"
+            : "名单仅供参考，具体以官方公布为准",
+    units: units,
+    legendItems: MARK_DEFS.slice(2).concat(MARK_DEFS.slice(0, 2)),
+    legendCounts: counts
+  });
+}
 
 /* 合集图：所有赛事里只标了主担 / 副担 / 雷区的人抽出来合成一张。
    只算这三个标记——好感、友担、磕CP、友情向、厌粉、微雷、菜了嘴、爱过、✓、✕
    都不算、不出现；一个人同时有主担/副担和雷区时按这几个标记多色分段。
    CP不自动进合集，自己写在CP备注里，合集图下方附CP备注 / 雷点备注。
    按 LEAGUES 遍历，以后新增联赛自动包含。 */
-function generateSummaryImage() {
-  return new Promise(function (resolve, reject) {
-    try {
-      var SUMMARY_MARKS = ["zhudan", "fudan", "leiqu"];
-      var measure = document.createElement("canvas").getContext("2d");
-      if (!measure) throw new Error("当前浏览器不支持生成图片");
-      measure.font = "500 36px " + IMG_FONT;
+function generateSummaryImages() {
+  var SUMMARY_MARKS = ["zhudan", "fudan", "leiqu"];
+  var counts = { zhudan: 0, fudan: 0, leiqu: 0 };
+  var totalPeople = 0;
+  var units = [];
 
-      var counts = { zhudan: 0, fudan: 0, leiqu: 0 };
-      var totalPeople = 0;
-      var W = 3200, margin = 72, titleH = 300, footerH = 96;
-      var cardX = margin, cardW = W - margin * 2, cardPad = 40;
-      var teamColW = 400, colGap = 28;
-      var capsX = cardX + cardPad + teamColW + colGap;
-      var capsW = cardW - cardPad * 2 - teamColW - colGap;
-      var capsuleH = 60, capsuleGapX = 14, capsuleGapY = 14, capsulePadX = 24, rowPadY = 20;
-
-      function summaryCapsule(person, defs) {
+  LEAGUES.forEach(function (league) {
+    var blocks = [];
+    var leaguePeople = 0;
+    TEAMS.filter(function (team) { return team.league === league; }).forEach(function (team) {
+      var capsules = [];
+      PEOPLE.filter(function (person) {
+        return person.league === league && person.team === team.name;
+      }).forEach(function (person) {
+        var list = normalizeMarkList(state.marks[person.key])
+          .filter(function (mark) { return SUMMARY_MARKS.indexOf(mark) !== -1; });
+        if (list.length === 0) return;
+        list.forEach(function (mark) { counts[mark] += 1; });
+        totalPeople += 1;
+        leaguePeople += 1;
         var label = person.name + (person.position === "教练" ? "（教练）" : "");
-        return {
-          name: label, defs: defs,
-          width: Math.ceil(measure.measureText(label).width) + capsulePadX * 2,
-          bg: defs.length === 1 ? defs[0].bg : IMG_COLORS.surface,
-          fg: defs.length === 1 ? defs[0].fg : IMG_COLORS.text,
-          border: defs.length === 1 ? defs[0].border : "#d8d2c4"
-        };
-      }
-
-      var sections = LEAGUES.map(function (league) {
-        var teamRows = [];
-        var leaguePeople = 0;
-        TEAMS.filter(function (team) { return team.league === league; }).forEach(function (team) {
-          var people = PEOPLE.filter(function (person) {
-            return person.league === league && person.team === team.name;
-          });
-          var capsules = [];
-          people.forEach(function (person) {
-            var list = normalizeMarkList(state.marks[person.key])
-              .filter(function (mark) { return SUMMARY_MARKS.indexOf(mark) !== -1; });
-            if (list.length === 0) return;
-            list.forEach(function (mark) { counts[mark] += 1; });
-            totalPeople += 1;
-            leaguePeople += 1;
-            capsules.push(summaryCapsule(person, list.map(function (mark) { return MARK_BY_STATE[mark]; })));
-          });
-          if (capsules.length === 0) return;
-          var lines = [], line = [], lineW = 0;
-          capsules.forEach(function (capsule) {
-            var nextW = line.length === 0 ? capsule.width : lineW + capsuleGapX + capsule.width;
-            if (line.length > 0 && nextW > capsW) {
-              lines.push(line); line = [capsule]; lineW = capsule.width;
-            } else {
-              line.push(capsule); lineW = nextW;
-            }
-          });
-          if (line.length > 0) lines.push(line);
-          var contentH = lines.length * capsuleH + (lines.length - 1) * capsuleGapY;
-          teamRows.push({ team: team, lines: lines, height: Math.max(contentH, capsuleH) + rowPadY * 2 });
-        });
-        return { league: league, rows: teamRows, people: leaguePeople };
+        capsules.push(makeImgCapsule(label,
+          list.map(function (mark) { return MARK_BY_STATE[mark]; }), [], 0, 0));
       });
-
-      var legendH = 96, leagueHeadH = 84;
-      var cardH = cardPad + legendH;
-      if (totalPeople === 0) {
-        cardH += 160;
-      } else {
-        sections.forEach(function (section) {
-          if (section.rows.length === 0) return;
-          cardH += leagueHeadH + section.rows.reduce(function (sum, row) { return sum + row.height; }, 0) + 24;
-        });
-      }
-      cardH += cardPad - 24;
-
-      /* 下方附 CP备注 / 雷点备注（CP自己填写，不自动抽CP配对进来） */
-      var noteCp = state.notes.cp.trim();
-      var noteLei = state.notes.lei.trim();
-      var extraInnerW = W - margin * 2 - 80;
-      function wrapLines(text, maxWidth, font) {
-        measure.font = font;
-        var lines = [];
-        text.split("\n").forEach(function (paragraph) {
-          if (!paragraph) { lines.push(""); return; }
-          var line = "";
-          paragraph.split("").forEach(function (ch) {
-            if (line && measure.measureText(line + ch).width > maxWidth) {
-              lines.push(line); line = ch;
-            } else { line += ch; }
-          });
-          if (line) lines.push(line);
-        });
-        return lines;
-      }
-      var noteFont = "400 36px " + IMG_FONT;
-      var bothNotes = noteCp && noteLei;
-      var noteColW = bothNotes ? (extraInnerW - 48) / 2 : extraInnerW;
-      var noteCpLines = noteCp ? wrapLines(noteCp, noteColW, noteFont) : [];
-      var noteLeiLines = noteLei ? wrapLines(noteLei, noteColW, noteFont) : [];
-      var extraH = (noteCp || noteLei)
-        ? 80 + 58 + Math.max(noteCpLines.length, noteLeiLines.length) * 50 : 0;
-
-      var H = titleH + cardH + (extraH > 0 ? 36 + extraH : 0) + footerH;
-      var canvas = document.createElement("canvas");
-      canvas.width = W; canvas.height = H;
-      var ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("当前浏览器不支持生成图片");
-
-      ctx.fillStyle = IMG_COLORS.bg;
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = IMG_COLORS.star;
-      var rand = seededRandom(2030);
-      for (var si = 0; si < 110; si += 1) drawStar(ctx, rand() * W, rand() * H, 9 + rand() * 18);
-
-      ctx.textBaseline = "alphabetic";
-      ctx.fillStyle = IMG_COLORS.accent;
-      ctx.font = "700 42px " + IMG_FONT;
-      ctx.fillText("所有赛事 · 喜欢和雷合集", margin, 84);
-      ctx.fillStyle = IMG_COLORS.text;
-      ctx.font = "800 118px " + IMG_FONT;
-      ctx.fillText("主担 · 副担 + 雷区", margin, 212);
-      ctx.font = "500 38px " + IMG_FONT;
-      ctx.fillStyle = IMG_COLORS.dim;
-      ctx.textAlign = "right";
-      ctx.fillText("共 " + totalPeople + " 人", W - margin, 200);
-      ctx.textAlign = "left";
-      ctx.fillStyle = IMG_COLORS.accent;
-      ctx.fillRect(margin, titleH - 18, W - margin * 2, 4);
-
-      var cardY = titleH;
-      ctx.fillStyle = IMG_COLORS.surface;
-      roundRectPath(ctx, cardX, cardY, cardW, cardH, 36);
-      ctx.fill();
-      ctx.strokeStyle = IMG_COLORS.border;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      /* 图例：只列主担 / 副担 / 雷区 */
-      var legendY = cardY + cardPad;
-      var legendX = cardX + cardPad;
-      SUMMARY_MARKS.forEach(function (mark) {
-        var def = MARK_BY_STATE[mark];
-        ctx.fillStyle = def.bg;
-        roundRectPath(ctx, legendX, legendY + 4, 92, 46, 14);
-        ctx.fill();
-        ctx.strokeStyle = def.border;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = IMG_COLORS.text;
-        ctx.font = "700 40px " + IMG_FONT;
-        var text = def.label + " " + counts[mark];
-        ctx.fillText(text, legendX + 116, legendY + 42);
-        legendX += 116 + ctx.measureText(text).width + 72;
-      });
-      ctx.fillStyle = IMG_COLORS.dim;
-      ctx.font = "500 34px " + IMG_FONT;
-      ctx.textAlign = "right";
-      ctx.fillText("只算主担、副担、雷区，其他标记不出现", cardX + cardW - cardPad, legendY + 40);
-      ctx.textAlign = "left";
-      ctx.strokeStyle = IMG_COLORS.border;
-      ctx.beginPath();
-      ctx.moveTo(cardX + cardPad, legendY + legendH - 16);
-      ctx.lineTo(cardX + cardW - cardPad, legendY + legendH - 16);
-      ctx.stroke();
-
-      function drawSummaryCapsule(capsule, x, y) {
-        if (capsule.defs.length > 1) {
-          ctx.save();
-          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
-          ctx.clip();
-          var segW = capsule.width / capsule.defs.length;
-          capsule.defs.forEach(function (def, i) {
-            ctx.fillStyle = def.bg;
-            ctx.fillRect(x + i * segW, y, segW + 1, capsuleH);
-          });
-          ctx.restore();
-          ctx.strokeStyle = capsule.border;
-          ctx.lineWidth = 2;
-          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
-          ctx.stroke();
-          ctx.fillStyle = "rgba(255,255,255,0.92)";
-          roundRectPath(ctx, x + 18, y + 8, capsule.width - 36, capsuleH - 16, (capsuleH - 16) / 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = capsule.bg;
-          roundRectPath(ctx, x, y, capsule.width, capsuleH, capsuleH / 2);
-          ctx.fill();
-          ctx.strokeStyle = capsule.border;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-        ctx.font = "500 36px " + IMG_FONT;
-        ctx.fillStyle = capsule.fg;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(capsule.name, x + capsule.width / 2, y + capsuleH / 2 + 2);
-        ctx.textAlign = "left";
-        ctx.textBaseline = "alphabetic";
-      }
-
-      var cursorY = legendY + legendH;
-      if (totalPeople === 0) {
+      if (capsules.length > 0) blocks.push(teamBlock(team, capsules, null));
+    });
+    if (blocks.length === 0) return;
+    var rowUnits = blocksToRowUnits(blocks);
+    /* 联赛标题和它的第一行绑在一起 */
+    var firstRow = rowUnits[0];
+    var peopleInLeague = leaguePeople;
+    units.push({
+      height: 62 + firstRow.height,
+      draw: function (ctx, x, y) {
+        ctx.fillStyle = IMG_COLORS.accent;
+        ctx.font = "800 44px " + IMG_FONT;
+        ctx.fillText(LEAGUE_LABEL[league], x, y + 44);
+        var titleW = ctx.measureText(LEAGUE_LABEL[league]).width;
         ctx.fillStyle = IMG_COLORS.dim;
-        ctx.font = "500 40px " + IMG_FONT;
-        ctx.textAlign = "center";
-        ctx.fillText("还没有标主担、副担或雷区的人，标好之后再来生成合集图",
-          cardX + cardW / 2, cursorY + 96);
-        ctx.textAlign = "left";
-      } else {
-        sections.forEach(function (section) {
-          if (section.rows.length === 0) return;
-          ctx.fillStyle = IMG_COLORS.accent;
-          ctx.font = "800 48px " + IMG_FONT;
-          ctx.fillText(LEAGUE_LABEL[section.league], cardX + cardPad, cursorY + 58);
-          var leagueTitleW = ctx.measureText(LEAGUE_LABEL[section.league]).width;
-          ctx.fillStyle = IMG_COLORS.dim;
-          ctx.font = "500 34px " + IMG_FONT;
-          ctx.fillText(section.people + " 人", cardX + cardPad + leagueTitleW + 24, cursorY + 56);
-          cursorY += leagueHeadH;
-          section.rows.forEach(function (row, rowIndex) {
-            var centerY = cursorY + row.height / 2;
-            var teamFont = 40;
-            ctx.font = "700 " + teamFont + "px " + IMG_FONT;
-            while (ctx.measureText(row.team.name).width > teamColW && teamFont > 28) {
-              teamFont -= 2;
-              ctx.font = "700 " + teamFont + "px " + IMG_FONT;
-            }
-            ctx.fillStyle = IMG_COLORS.text;
-            ctx.textBaseline = "middle";
-            ctx.fillText(row.team.name, cardX + cardPad, centerY + 2);
-            ctx.textBaseline = "alphabetic";
-            var lineY = cursorY + rowPadY;
-            row.lines.forEach(function (line) {
-              var x = capsX;
-              line.forEach(function (capsule) {
-                drawSummaryCapsule(capsule, x, lineY);
-                x += capsule.width + capsuleGapX;
-              });
-              lineY += capsuleH + capsuleGapY;
-            });
-            cursorY += row.height;
-            if (rowIndex < section.rows.length - 1) {
-              ctx.strokeStyle = IMG_COLORS.border;
-              ctx.lineWidth = 1.5;
-              ctx.beginPath();
-              ctx.moveTo(cardX + cardPad, cursorY);
-              ctx.lineTo(cardX + cardW - cardPad, cursorY);
-              ctx.stroke();
-            }
-          });
-          cursorY += 24;
-        });
+        ctx.font = "500 30px " + IMG_FONT;
+        ctx.fillText(peopleInLeague + " 人", x + titleW + 20, y + 42);
+        firstRow.draw(ctx, x, y + 62);
       }
+    });
+    units = units.concat(rowUnits.slice(1));
+  });
 
-      if (extraH > 0) {
-        var extraY = titleH + cardH + 36;
+  if (totalPeople === 0) {
+    units.push({
+      height: 190,
+      draw: function (ctx, x, y) {
         ctx.fillStyle = IMG_COLORS.surface;
-        roundRectPath(ctx, margin, extraY, W - margin * 2, extraH, 36);
+        roundRectPath(ctx, x, y, IMG_CONTENT_W, 190, 26);
         ctx.fill();
         ctx.strokeStyle = IMG_COLORS.border;
         ctx.lineWidth = 2;
         ctx.stroke();
-        var noteY = extraY + 40;
-        var innerX = margin + 40;
-        var noteCols = [];
-        if (noteCp) noteCols.push({ title: "CP备注", lines: noteCpLines, heart: true });
-        if (noteLei) noteCols.push({ title: "雷点备注", lines: noteLeiLines, heart: false });
-        noteCols.forEach(function (col, colIndex) {
-          var colX = innerX + (bothNotes ? colIndex * (noteColW + 48) : 0);
-          var titleX = colX;
-          if (col.heart) {
-            drawHeart(ctx, colX + 16, noteY + 20, 30, HEART_COLOR);
-            titleX = colX + 46;
-          }
-          ctx.fillStyle = IMG_COLORS.text;
-          ctx.font = "700 38px " + IMG_FONT;
-          ctx.fillText(col.title, titleX, noteY + 34);
-          ctx.font = noteFont;
-          col.lines.forEach(function (line, lineIndex) {
-            ctx.fillText(line, colX, noteY + 58 + lineIndex * 50 + 36);
-          });
-        });
+        ctx.fillStyle = IMG_COLORS.dim;
+        ctx.font = "500 34px " + IMG_FONT;
+        ctx.textAlign = "center";
+        ctx.fillText("还没有标主担、副担或雷区的人", x + IMG_CONTENT_W / 2, y + 84);
+        ctx.fillText("标好之后再来生成合集图", x + IMG_CONTENT_W / 2, y + 134);
+        ctx.textAlign = "left";
       }
+    });
+  }
+  units = units.concat(extraUnits([], state.notes.cp.trim(), state.notes.lei.trim()));
 
-      ctx.fillStyle = IMG_COLORS.dim;
-      ctx.font = "400 32px " + IMG_FONT;
-      ctx.fillText("只算主担、副担、雷区 · CP自己写在CP备注里 · 名单仅供参考，具体以官方公布为准", margin, H - 40);
-      ctx.textAlign = "right";
-      ctx.fillText("2027大名单", W - margin, H - 40);
-      ctx.textAlign = "left";
-
-      canvas.toBlob(function (blob) {
-        if (!blob) { reject(new Error("图片生成失败，再试一次")); return; }
-        resolve({
-          league: "summary",
-          saveLabel: "合集",
-          title: "主担副担+雷区合集图",
-          blob: blob,
-          url: URL.createObjectURL(blob),
-          filename: "2027主担副担雷区合集.png",
-          width: W, height: H
-        });
-      }, "image/png");
-    } catch (e) {
-      reject(e);
-    }
+  return renderImagePages({
+    league: "summary",
+    seed: 2030,
+    kicker: "所有赛事 · 喜欢和雷合集",
+    title: "主担 · 副担 + 雷区",
+    titleBase: "主担副担+雷区合集图",
+    saveLabel: "合集",
+    filenameBase: "2027主担副担雷区合集",
+    countsText: "共 " + totalPeople + " 人",
+    footerText: "只算主担、副担、雷区 · CP自己写在CP备注里 · 名单仅供参考",
+    units: units,
+    legendItems: SUMMARY_MARKS.map(function (mark) { return MARK_BY_STATE[mark]; }),
+    legendCounts: counts,
+    legendNote: "只算主担、副担、雷区，其他标记不出现"
   });
 }
 
@@ -2247,13 +2080,13 @@ function renderImageSheet() {
   var overlay = el("div", "img-overlay");
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
-  overlay.setAttribute("aria-label", "生成横版图片");
+  overlay.setAttribute("aria-label", "生成图片");
 
   var card = el("div", "img-card");
   var head = el("div", "sheet-head");
   var titleBox = el("div");
-  titleBox.appendChild(el("h2", null, "生成横版图片"));
-  titleBox.appendChild(el("p", "hint", "属性图版式：战队 | 全部选手 | 教练，右边带色卡图例；CP、友情向列表和备注会附在图下方。合集图把所有赛事里只标了主担、副担、雷区的人抽到一张图里"));
+  titleBox.appendChild(el("h2", null, "生成图片"));
+  titleBox.appendChild(el("p", "hint", "每个联赛就一张图：战队两列卡片排布，宽度约1600px，手机打开不用放大就能看清，队多的联赛图会长一些。色卡图例、CP、友情向列表和备注都在图下方。合集图把所有赛事里只标了主担、副担、雷区的人抽出来，也是一张"));
   head.appendChild(titleBox);
   var close = el("button", "close-btn", "关闭");
   close.type = "button";
@@ -2264,12 +2097,12 @@ function renderImageSheet() {
   var scopeRow = el("div", "scope-row");
   scopeRow.setAttribute("aria-label", "选择生成范围");
   [
-    { id: "kpl", label: "KPL 一张" },
-    { id: "kjia", label: "KGL 一张" },
-    { id: "vctcn", label: "VCT CN 一张" },
-    { id: "pel", label: "PEL 一张" },
-    { id: "ivl", label: "IVL 一张" },
-    { id: "all", label: "全部 · 五张" },
+    { id: "kpl", label: "KPL" },
+    { id: "kjia", label: "KGL" },
+    { id: "vctcn", label: "VCT CN" },
+    { id: "pel", label: "PEL" },
+    { id: "ivl", label: "IVL" },
+    { id: "all", label: "全部联赛" },
     { id: "summary", label: "主担/副担+雷区 合集" }
   ].forEach(function (item) {
     var btn = el("button", "scope", item.label);
@@ -2297,10 +2130,10 @@ function renderImageSheet() {
     var figure = el("figure", "gen");
     var img = document.createElement("img");
     img.src = image.url;
-    img.alt = image.title + "横版预览，含当前全部标记颜色";
+    img.alt = image.title + "预览，含当前全部标记颜色";
     figure.appendChild(img);
     figure.appendChild(el("figcaption", null,
-      image.title + " · 横版 " + image.width + "×" + image.height + " · 手机上也可以长按图片保存"));
+      image.title + " · " + image.width + "×" + image.height + " · 手机上也可以长按图片保存"));
     var actions = el("div", "gen-actions");
     var save = el("a", null, "保存" + (image.saveLabel || LEAGUE_LABEL[image.league] || "") + "图片");
     save.href = image.url;
@@ -2326,13 +2159,13 @@ function generateImages() {
   var chain = Promise.resolve();
   if (imageState.scope === "summary") {
     chain = chain.then(function () {
-      return generateSummaryImage().then(function (image) { next.push(image); });
+      return generateSummaryImages().then(function (images) { next = next.concat(images); });
     });
   } else {
     var leagues = imageState.scope === "all" ? LEAGUES.slice() : [imageState.scope];
     leagues.forEach(function (league) {
       chain = chain.then(function () {
-        return generateLeagueImage(league).then(function (image) { next.push(image); });
+        return generateLeagueImages(league).then(function (images) { next = next.concat(images); });
       });
     });
   }
