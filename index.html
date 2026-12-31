@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>2027春季赛大名单属性图</title>
+<title>2027大名单属性图</title>
 <style>
   :root{
     color-scheme:light dark;
@@ -50,9 +50,9 @@
   .totals .sep{margin:0 .375rem;color:var(--dim)}
   .totals .marked{margin-top:.125rem;font-size:.75rem;font-weight:500;color:var(--dim)}
   .tabs{display:flex;gap:.5rem;margin-top:.75rem}
-  .tab{flex:1;min-height:2.75rem;border-radius:999px;padding:0 .375rem;font-size:.875rem;font-weight:600;background:var(--surface-alt);color:var(--dim);white-space:nowrap}
+  .tab{flex:1;min-height:2.75rem;border-radius:999px;padding:.375rem .125rem;font-size:.8125rem;line-height:1.25;font-weight:600;background:var(--surface-alt);color:var(--dim)}
   .tab[aria-selected="true"]{background:var(--text);color:var(--bg)}
-  .tab .n{margin-left:.375rem;font-size:.75rem;font-weight:500;opacity:.8}
+  .tab .n{display:block;font-size:.6875rem;font-weight:500;opacity:.8}
   .search{margin-top:.625rem;width:100%;min-height:2.75rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:0 1rem;font-size:.875rem;outline:none}
   .search::placeholder{color:var(--dim)}
   .search:focus{border-color:var(--accent)}
@@ -77,7 +77,7 @@
   .legend-item .cnt{color:var(--dim)}
 
   .table{margin-top:1rem;overflow:hidden;border-radius:1rem;border:1px solid var(--border);background:var(--surface)}
-  .thead,.trow{display:grid;grid-template-columns:78px 1fr 64px;align-items:center;gap:.5rem;padding-left:.75rem;padding-right:.75rem}
+  .thead,.trow{display:grid;grid-template-columns:92px 1fr 64px;align-items:center;gap:.5rem;padding-left:.75rem;padding-right:.75rem}
   .thead{border-bottom:1px solid var(--border);padding-top:.625rem;padding-bottom:.625rem;font-size:.75rem;font-weight:700;color:var(--dim)}
   .thead .c{text-align:center}
   .trow{padding-top:.75rem;padding-bottom:.75rem}
@@ -85,6 +85,7 @@
   .team-name{font-size:13px;font-weight:700;line-height:1.35;min-width:0;overflow-wrap:anywhere}
   .league-tag{display:inline-block;margin-top:.25rem;border-radius:999px;background:var(--surface-alt);padding:.125rem .375rem;font-size:10px;font-weight:500;color:var(--dim)}
   .team-marked{margin-top:.125rem;font-size:11px;color:var(--dim)}
+  .team-note{margin-top:.25rem;font-size:11px;line-height:1.35;color:var(--dim)}
   .players{display:flex;flex-wrap:wrap;gap:.375rem;min-width:0}
   .coach-cell{display:flex;justify-content:center;min-width:0}
   .capsule{display:flex;min-height:2.5rem;max-width:100%;align-items:center;justify-content:center;gap:.25rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:0 .75rem;font-size:.875rem;font-weight:500}
@@ -127,8 +128,8 @@
     padding:1rem;padding-bottom:max(1rem,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
     box-shadow:0 12px 40px rgba(0,0,0,.25);
   }
-  .scope-row{display:flex;gap:.5rem;margin-top:1rem}
-  .scope{flex:1;min-height:2.75rem;border-radius:999px;padding:0 .75rem;font-size:.875rem;font-weight:600;background:var(--surface-alt);color:var(--dim)}
+  .scope-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+  .scope{flex:1 1 40%;min-height:2.75rem;border-radius:999px;padding:0 .75rem;font-size:.875rem;font-weight:600;background:var(--surface-alt);color:var(--dim)}
   .scope[aria-pressed="true"]{background:var(--text);color:var(--bg)}
   .gen-btn{margin-top:.75rem;width:100%;min-height:3rem;border-radius:999px;background:var(--accent);color:var(--on-accent);padding:0 1rem;font-size:1rem;font-weight:600}
   .gen-btn:disabled{opacity:.5}
@@ -148,6 +149,9 @@
     .capsule{padding:0 .875rem;font-size:15px}
     .capsule.compact{padding:0 .875rem;font-size:15px}
     .picker-grid{grid-template-columns:repeat(4,1fr)}
+    .tab{font-size:.875rem}
+    .tab .n{display:inline;margin-left:.375rem;font-size:.75rem}
+    .scope{flex:1}
     .img-card{margin:2rem auto;padding:1.25rem}
   }
 </style>
@@ -157,13 +161,13 @@
   <div class="wrap">
     <div class="head-row">
       <div>
-        <h1>2027春季赛大名单</h1>
+        <h1>2027大名单</h1>
         <p class="subtitle">点名字选标记颜色（主担 / 副担 / 好感…），自动保存</p>
       </div>
       <div class="totals" id="totals" aria-label="标记统计"></div>
     </div>
     <div class="tabs" role="tablist" aria-label="联赛切换" id="tabs"></div>
-    <input class="search" id="search" type="search" aria-label="搜索人名或俱乐部" placeholder="搜人名 / 俱乐部（两个联赛一起搜）" />
+    <input class="search" id="search" type="search" aria-label="搜索人名或俱乐部" placeholder="搜人名 / 俱乐部（三个联赛一起搜）" />
     <div class="actions">
       <button type="button" class="btn primary" id="open-image">生成横版图片</button>
       <button type="button" class="btn" id="copy-text">复制文字版</button>
@@ -186,7 +190,7 @@
   <div id="table-host"></div>
 
   <footer>
-    <p>KPL 18队与 K甲 11队均为 2027春季赛官方大名单，只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。</p>
+    <p>KPL 18队、K甲 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
     <p>标记保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片是横版属性图。</p>
     <div class="foot-actions" id="foot-actions"></div>
   </footer>
@@ -197,11 +201,16 @@
 
 <script>
 "use strict";
-/* 2027春季赛大名单快照：KPL 18队 + K甲 11队，只含主教练与选手，按位置分组。
+/* 2027大名单快照：KPL 18队 + K甲 11队（春季赛）+ VCT CN 12队（Kickoff），
+   只含主教练与选手；KPL/K甲按位置分组，VCT CN 不分位置、选手一列。
    完全独立的单文件页面：数据、样式、脚本全部内嵌，不联网也能用；
-   标记保存在访问者自己浏览器的 localStorage 里。 */
+   标记保存在访问者自己浏览器的 localStorage 里，打开时是干净的、没有预置标记。 */
 var LANE_POSITIONS = ["对抗路", "打野", "中路", "发育路", "游走"];
-var LEAGUE_LABEL = { kpl: "KPL", kjia: "K甲" };
+var LEAGUES = ["kpl", "kjia", "vctcn"];
+var LEAGUE_LABEL = { kpl: "KPL", kjia: "K甲", vctcn: "VCT CN" };
+function positionsFor(team) {
+  return team.league === "vctcn" ? ["选手"] : LANE_POSITIONS;
+}
 
 var TEAMS = [
   { league:"kpl", name:"成都AG超玩会", coach:"Bao", lanes:[["小落","北诗"],["染详"],["长生","七"],["一诺","小麦"],["大帅","白清","救赎"]] },
@@ -232,7 +241,19 @@ var TEAMS = [
   { league:"kjia", name:"九江TKL", coach:"大河", lanes:[["橙子"],["落磊"],["旭旭","序言"],["王记"],["海涅","佳瑞"]] },
   { league:"kjia", name:"石家庄WLT", coach:"白客", lanes:[["小朱","月弦"],["小嘉"],["梦宝"],["鸣鸣"],["清叶","小念"]] },
   { league:"kjia", name:"东莞Wz", coach:"然然", lanes:[["小度"],["小团"],["溪悦","羽羽","泽曦"],["尝试","椒椒"],["绝心"]] },
-  { league:"kjia", name:"临沂兰山XLY", coach:"缘惜", lanes:[["弘毅"],["澜崽","幸运"],["沉欢","小果汁"],["萌元"],["糯米","小付"]] }
+  { league:"kjia", name:"临沂兰山XLY", coach:"缘惜", lanes:[["弘毅"],["澜崽","幸运"],["沉欢","小果汁"],["萌元"],["糯米","小付"]] },
+  { league:"vctcn", name:"NOVA Nova Esports", coach:"24K", lanes:[["qiutiaN","cb","Ezeir","GuanG","swagzor"]] },
+  { league:"vctcn", name:"WBG Weibo Gaming", coach:"Milan", lanes:[["BABYBAY","Razziss","Yoyo","Satoshi","heybay","Lysoar","Erv"]] },
+  { league:"vctcn", name:"DRG Dragon Ranger Gaming", coach:"NaThanD", lanes:[["Flex1n","Life","AAAAY","SpiritZ1","lucas"]] },
+  { league:"vctcn", name:"A Team", coach:"742", lanes:[["neveR","Layla","monk","Folykiki","nizhaoTZH"]] },
+  { league:"vctcn", name:"TE Trace Esports", coach:"AfteR", lanes:[["CHICHOO","nobody","Nicc","Kai","deLb","LuoK1ng","FengF"]] },
+  { league:"vctcn", name:"BLG Bilibili Gaming", coach:"itopata", lanes:[["Smoggy","whzy","nephh","Knight","alvin","rushia"]] },
+  { league:"vctcn", name:"AQ Any Questions Gaming", coach:"Sunshine", lanes:[["koalanoob","S1Mon","Juicy","Scales","5CM"]] },
+  { league:"vctcn", name:"AG All Gamers", coach:"Fayde", lanes:[["Jinggg","Spring","f4ngeer","K1ra","Shr1mp"]] },
+  { league:"vctcn", name:"JDG JD Gaming", coach:"bail", lanes:[["BerLIN","jkuro","zhe","Yuicaw","glacier","crownfisher"]] },
+  { league:"vctcn", name:"EDG EDward Gaming", coach:"Autumn", lanes:[["Rossy","iamgrq","yosemite","Jieni7","stew"]] },
+  { league:"vctcn", name:"TYLOO", coach:"pipsoN", lanes:[["SiuFatBB","splash","slowly","Sharks","xihe"]] },
+  { league:"vctcn", name:"XLG Xi Lai Gaming", coach:"steady", note:"第五人未公布", lanes:[["ZmjjKK","d4v41","WsLeo","happywei"]] }
 ];
 
 function personKey(league, team, position, name) {
@@ -242,8 +263,9 @@ function personKey(league, team, position, name) {
 var PEOPLE = [];
 TEAMS.forEach(function (team) {
   PEOPLE.push({ key: personKey(team.league, team.name, "教练", team.coach), league: team.league, team: team.name, position: "教练", name: team.coach });
+  var positions = positionsFor(team);
   team.lanes.forEach(function (names, i) {
-    var position = LANE_POSITIONS[i];
+    var position = positions[i];
     names.forEach(function (name) {
       PEOPLE.push({ key: personKey(team.league, team.name, position, name), league: team.league, team: team.name, position: position, name: name });
     });
@@ -272,25 +294,9 @@ function markLabel(state) {
   return def ? def.label : "未标记";
 }
 
-/* 初始预置的 13 个✕（🈚），首次打开时写入；之后以访问者自己的标记为准，
-   点「清空全部标记」即可全部清掉、填自己的。 */
-var INITIAL_CROSSES = [
-  personKey("kjia", "美团iG", "教练", "子阳"),
-  personKey("kjia", "美团iG", "对抗路", "星痕"),
-  personKey("kjia", "美团iG", "打野", "小财"),
-  personKey("kjia", "深圳宝安BYG", "对抗路", "小困"),
-  personKey("kjia", "东莞Wz", "打野", "小团"),
-  personKey("kjia", "东莞Wz", "对抗路", "小度"),
-  personKey("kjia", "东莞Wz", "游走", "绝心"),
-  personKey("kjia", "石家庄WLT", "游走", "小念"),
-  personKey("kjia", "石家庄WLT", "发育路", "鸣鸣"),
-  personKey("kjia", "JAG", "游走", "孤柚柚"),
-  personKey("kjia", "DMG", "游走", "小七"),
-  personKey("kjia", "九江TKL", "发育路", "王记"),
-  personKey("kjia", "SYG", "打野", "秋屿")
-];
-
-var STORAGE_KEY = "roster-2027-spring-marks-v1";
+/* 打开时是干净的：没有预置标记；存储版本号升级后，旧版本的标记不再载入，
+   之后自己标的会正常保存在这台设备的浏览器里。 */
+var STORAGE_KEY = "roster-2027-marks-v2";
 function loadMarks() {
   try {
     var raw = window.localStorage.getItem(STORAGE_KEY);
@@ -304,11 +310,9 @@ function loadMarks() {
         return clean;
       }
     }
-  } catch (e) { /* 隐私模式等读不到时用初始标记 */ }
-  var seeded = {};
-  INITIAL_CROSSES.forEach(function (key) { seeded[key] = "cross"; });
-  saveMarks(seeded);
-  return seeded;
+  } catch (e) { /* 隐私模式等读不到时从未标记开始 */ }
+  saveMarks({});
+  return {};
 }
 function saveMarks(marks) {
   try {
@@ -338,10 +342,8 @@ function searching() { return state.query.trim().length > 0; }
 function scopeLeague() { return searching() ? "all" : state.tab; }
 
 function computeCounts() {
-  var byLeague = {
-    kpl: { check: 0, cross: 0, marked: 0 },
-    kjia: { check: 0, cross: 0, marked: 0 }
-  };
+  var byLeague = {};
+  LEAGUES.forEach(function (league) { byLeague[league] = { check: 0, cross: 0, marked: 0 }; });
   var byState = {};
   var scope = scopeLeague();
   PEOPLE.forEach(function (person) {
@@ -374,8 +376,9 @@ function visibleTeams() {
     }
     var coachVisible = personVisible("教练", team.coach);
     var players = [];
+    var positions = positionsFor(team);
     team.lanes.forEach(function (names, i) {
-      var position = LANE_POSITIONS[i];
+      var position = positions[i];
       names.forEach(function (name) {
         if (personVisible(position, name)) players.push({ position: position, name: name });
       });
@@ -410,9 +413,12 @@ function capsule(team, position, name, compact) {
 
 function render() {
   var counts = computeCounts();
-  var totalCheck = counts.byLeague.kpl.check + counts.byLeague.kjia.check;
-  var totalCross = counts.byLeague.kpl.cross + counts.byLeague.kjia.cross;
-  var totalMarked = counts.byLeague.kpl.marked + counts.byLeague.kjia.marked;
+  var totalCheck = 0, totalCross = 0, totalMarked = 0;
+  LEAGUES.forEach(function (league) {
+    totalCheck += counts.byLeague[league].check;
+    totalCross += counts.byLeague[league].cross;
+    totalMarked += counts.byLeague[league].marked;
+  });
   var isSearching = searching();
 
   /* 顶部统计 */
@@ -428,15 +434,17 @@ function render() {
   var tabs = document.getElementById("tabs");
   tabs.textContent = "";
   [
-    { id: "kpl", label: "KPL · 18队" },
-    { id: "kjia", label: "K甲 · 11队" },
-    { id: "all", label: "全部" }
+    { id: "kpl", label: "KPL", teams: "18队" },
+    { id: "kjia", label: "K甲", teams: "11队" },
+    { id: "vctcn", label: "VCT CN", teams: "12队" },
+    { id: "all", label: "全部", teams: "41队" }
   ].forEach(function (item) {
     var btn = el("button", "tab", item.label);
     btn.type = "button";
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", String(state.tab === item.id && !isSearching));
-    if (item.id !== "all") btn.appendChild(el("span", "n", "已标" + counts.byLeague[item.id].marked));
+    btn.appendChild(el("span", "n",
+      item.teams + (item.id === "all" ? "" : " · 已标" + counts.byLeague[item.id].marked)));
     btn.addEventListener("click", function () { state.tab = item.id; render(); });
     tabs.appendChild(btn);
   });
@@ -515,6 +523,7 @@ function render() {
       var nameCell = el("div");
       nameCell.appendChild(el("h3", "team-name", team.name));
       if (showLeague) nameCell.appendChild(el("span", "league-tag", LEAGUE_LABEL[team.league]));
+      if (team.note) nameCell.appendChild(el("div", "team-note", team.note));
       var teamMarked = 0;
       PEOPLE.forEach(function (person) {
         if (person.league === team.league && person.team === team.name && state.marks[person.key]) teamMarked += 1;
@@ -582,7 +591,7 @@ function downloadStandalone() {
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
-    a.download = "2027春季赛大名单属性图.html";
+    a.download = "2027大名单属性图.html";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -602,15 +611,21 @@ function buildCopyText() {
     if (def && def.symbol) return def.symbol + name;
     return name + "（" + (def ? def.label : mark) + "）";
   }
+  var titles = {
+    kpl: "【2027 KPL春季赛大名单】",
+    kjia: "【2027 K甲春季赛大名单】",
+    vctcn: "【2027 VCT CN Kickoff大名单】"
+  };
   var lines = [];
-  ["kpl", "kjia"].forEach(function (league) {
-    lines.push(league === "kpl" ? "【2027 KPL春季赛大名单】" : "【2027 K甲春季赛大名单】");
+  LEAGUES.forEach(function (league) {
+    lines.push(titles[league]);
     TEAMS.filter(function (t) { return t.league === league; }).forEach(function (team) {
       lines.push("");
-      lines.push(team.name);
+      lines.push(team.name + (team.note ? "（" + team.note + "）" : ""));
       lines.push("教练：" + label(personKey(league, team.name, "教练", team.coach), team.coach));
+      var positions = positionsFor(team);
       team.lanes.forEach(function (names, i) {
-        var position = LANE_POSITIONS[i];
+        var position = positions[i];
         lines.push(position + "：" + names.map(function (name) {
           return label(personKey(league, team.name, position, name), name);
         }).join("、"));
@@ -779,7 +794,7 @@ function generateLeagueImage(league) {
       var teams = TEAMS.filter(function (team) { return team.league === league; });
       var leagueName = LEAGUE_LABEL[league];
 
-      var W = league === "kpl" ? 3200 : 2800;
+      var W = league === "kjia" ? 2800 : 3200;
       var margin = 72, legendW = 430, gap = 36;
       var tableX = margin;
       var tableW = W - margin * 2 - legendW - gap;
@@ -811,8 +826,9 @@ function generateLeagueImage(league) {
 
       var rows = teams.map(function (team) {
         var players = [];
+        var positions = positionsFor(team);
         team.lanes.forEach(function (names, i) {
-          names.forEach(function (name) { players.push(makeCapsule(team, LANE_POSITIONS[i], name)); });
+          names.forEach(function (name) { players.push(makeCapsule(team, positions[i], name)); });
         });
         var lines = [], line = [], lineW = 0;
         players.forEach(function (capsule) {
@@ -842,13 +858,13 @@ function generateLeagueImage(league) {
       ctx.fillStyle = IMG_COLORS.bg;
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = IMG_COLORS.star;
-      var rand = seededRandom(league === "kpl" ? 2027 : 2028);
+      var rand = seededRandom({ kpl: 2027, kjia: 2028, vctcn: 2029 }[league]);
       for (var s = 0; s < 110; s += 1) drawStar(ctx, rand() * W, rand() * H, 9 + rand() * 18);
 
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = IMG_COLORS.accent;
       ctx.font = "700 42px " + IMG_FONT;
-      ctx.fillText("2027 春季赛", margin, 84);
+      ctx.fillText(league === "vctcn" ? "2027 Kickoff" : "2027 春季赛", margin, 84);
       ctx.fillStyle = IMG_COLORS.text;
       ctx.font = "800 118px " + IMG_FONT;
       ctx.fillText(leagueName + " 属性图", margin, 212);
@@ -856,9 +872,10 @@ function generateLeagueImage(league) {
       var leagueKeys = [];
       teams.forEach(function (team) {
         leagueKeys.push(personKey(team.league, team.name, "教练", team.coach));
+        var positions = positionsFor(team);
         team.lanes.forEach(function (names, i) {
           names.forEach(function (name) {
-            leagueKeys.push(personKey(team.league, team.name, LANE_POSITIONS[i], name));
+            leagueKeys.push(personKey(team.league, team.name, positions[i], name));
           });
         });
       });
@@ -929,7 +946,12 @@ function generateLeagueImage(league) {
         }
         ctx.fillStyle = IMG_COLORS.text;
         ctx.textBaseline = "middle";
-        ctx.fillText(row.team.name, tableX + tablePad, centerY + 2);
+        ctx.fillText(row.team.name, tableX + tablePad, row.team.note ? centerY - 22 : centerY + 2);
+        if (row.team.note) {
+          ctx.fillStyle = IMG_COLORS.dim;
+          ctx.font = "500 30px " + IMG_FONT;
+          ctx.fillText(row.team.note, tableX + tablePad, centerY + 30);
+        }
         ctx.textBaseline = "alphabetic";
 
         var lineY = rowY + rowPadY;
@@ -1014,11 +1036,13 @@ function generateLeagueImage(league) {
       ctx.fillText(
         league === "kjia"
           ? "名单仅供参考，具体以官方公布为准 · SYG 打野秋屿为 12月30日官宣加入"
-          : "名单仅供参考，具体以官方公布为准",
+          : league === "vctcn"
+            ? "名单仅供参考，具体以官方公布为准 · XLG 第五人未公布 · TYLOO 主教练 pipsoN 为媒体报道"
+            : "名单仅供参考，具体以官方公布为准",
         margin, H - 40
       );
       ctx.textAlign = "right";
-      ctx.fillText("2027春季赛大名单", W - margin, H - 40);
+      ctx.fillText("2027大名单", W - margin, H - 40);
       ctx.textAlign = "left";
 
       canvas.toBlob(function (blob) {
@@ -1028,7 +1052,7 @@ function generateLeagueImage(league) {
           title: leagueName + " 属性图",
           blob: blob,
           url: URL.createObjectURL(blob),
-          filename: "2027春季赛" + leagueName + "属性图.png",
+          filename: "2027" + leagueName + "属性图.png",
           width: W, height: H
         });
       }, "image/png");
@@ -1080,7 +1104,8 @@ function renderImageSheet() {
   [
     { id: "kpl", label: "KPL 一张" },
     { id: "kjia", label: "K甲 一张" },
-    { id: "all", label: "全部 · 两张" }
+    { id: "vctcn", label: "VCT CN 一张" },
+    { id: "all", label: "全部 · 三张" }
   ].forEach(function (item) {
     var btn = el("button", "scope", item.label);
     btn.type = "button";
@@ -1132,7 +1157,7 @@ function generateImages() {
   imageState.generating = true;
   imageState.error = "";
   renderImageSheet();
-  var leagues = imageState.scope === "all" ? ["kpl", "kjia"] : [imageState.scope];
+  var leagues = imageState.scope === "all" ? LEAGUES.slice() : [imageState.scope];
   var next = [];
   var chain = Promise.resolve();
   leagues.forEach(function (league) {
