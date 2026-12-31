@@ -354,8 +354,10 @@ var MARK_DEFS = [
 var MARK_BY_STATE = {};
 MARK_DEFS.forEach(function (def) { MARK_BY_STATE[def.state] = def; });
 
-/* CP配对的糖果色：第一对用磕CP原来的粉色，之后每一对自动换下一个颜色，
-   两个人身上都是这一对的颜色、再加红色小爱心，一眼能看出谁和谁是一对。 */
+/* CP配对的糖果色：第一对用磕CP原来的粉色，之后每一对自动换一个颜色，
+   两个人身上都是这一对的颜色、再加红色小爱心，一眼能看出谁和谁是一对。
+   前12对用下面这组固定颜色；第13对起由 cpColor 按黄金角色相轮换自动生成
+   新的糖果色，编号不限量、每一对编号都不同，颜色永不重复。 */
 var HEART_COLOR = "#e11d48";
 var CP_COLORS = [
   { bg:"#f9a8d4", border:"#ec6aa8", fg:"#6d0f3c" },
@@ -371,6 +373,35 @@ var CP_COLORS = [
   { bg:"#a3b8f5", border:"#748fe0", fg:"#1e3266" },
   { bg:"#f7c59f", border:"#e8a26a", fg:"#663a12" }
 ];
+/* 按编号取一对CP的颜色：前12个是固定糖果色（已有配对颜色不变），
+   之后按黄金角（约137.5°）轮换色相生成新颜色，饱和度、明度也在糖果色
+   范围内轮换，和现有配色协调；边框色、文字色由同一色相派生，保证看得清。
+   编号可以一直往上加，磕再多对也有新颜色，不会重复。 */
+function cpColor(index) {
+  var i = parseInt(index, 10);
+  if (isNaN(i) || i < 0) i = 0;
+  if (i < CP_COLORS.length) return CP_COLORS[i];
+  var k = i - CP_COLORS.length;
+  var hue = (111 + k * 137.50776405003785) % 360;
+  var sat = 64 + 22 * (((k + 1) * 0.7548776662466927) % 1);
+  var light = 70 + 16 * (((k + 1) * 0.6180339887498949) % 1);
+  function hsl(h, s, l) {
+    return "hsl(" + h.toFixed(2) + "," + s.toFixed(1) + "%," + l.toFixed(1) + "%)";
+  }
+  return { bg: hsl(hue, sat, light), border: hsl(hue, 68, 52), fg: hsl(hue, 55, 20) };
+}
+/* 给新的一对挑颜色编号：用最小的空编号，并避开与现存配对完全相同的底色。
+   删除某一对后再组新对，拿到的也是空编号，不会和现存的对撞色。 */
+function nextCpColorIndex(pairs) {
+  var usedIndex = {}, usedBg = {};
+  pairs.forEach(function (pair) {
+    usedIndex[pair.c] = true;
+    usedBg[cpColor(pair.c).bg] = true;
+  });
+  var i = 0;
+  while (usedIndex[i] || usedBg[cpColor(i).bg]) i += 1;
+  return i;
+}
 var PERSON_BY_KEY = {};
 PEOPLE.forEach(function (person) { PERSON_BY_KEY[person.key] = person; });
 function markLabel(state) {
@@ -425,7 +456,13 @@ function loadStore() {
             if (seenPair[id]) return;
             seenPair[id] = true;
             var c = parseInt(pair.c, 10);
-            if (isNaN(c) || c < 0 || c >= CP_COLORS.length) c = cps.length % CP_COLORS.length;
+            /* 颜色编号不限量，原样保留；旧版超过12对时颜色会重复，
+               这里把无效或与已有配对撞色的编号自动换成新的不重复颜色，
+               前12对的固定颜色不受影响，配对本身不丢。 */
+            var duplicate = !isNaN(c) && c >= 0 && cps.some(function (item) {
+              return item.c === c || cpColor(item.c).bg === cpColor(c).bg;
+            });
+            if (isNaN(c) || c < 0 || duplicate) c = nextCpColorIndex(cps);
             cps.push({ a: pair.a, b: pair.b, c: c });
           });
         }
@@ -487,7 +524,7 @@ function capsuleInfo(key) {
     defs.push(MARK_BY_STATE[mark]);
   });
   pairs.forEach(function (pair) {
-    var color = CP_COLORS[pair.c % CP_COLORS.length];
+    var color = cpColor(pair.c);
     defs.push({ state: "cp", label: "磕CP", bg: color.bg, fg: color.fg, border: color.border, heart: true });
   });
   var hearts = 0;
@@ -626,7 +663,7 @@ function capsule(team, position, name, compact) {
 
 /* 「我的CP」列表：每一对一个颜色，带红色小爱心，可删除 */
 function cpChip(pair, withDelete) {
-  var color = CP_COLORS[pair.c % CP_COLORS.length];
+  var color = cpColor(pair.c);
   var a = PERSON_BY_KEY[pair.a], b = PERSON_BY_KEY[pair.b];
   var chip = el("span", "cp-chip");
   chip.style.backgroundColor = color.bg;
@@ -657,7 +694,9 @@ function renderCpList() {
   h2.appendChild(document.createTextNode(" 我的CP"));
   head.appendChild(h2);
   head.appendChild(el("span", null,
-    state.cps.length > 0 ? state.cps.length + " 对 · 每一对一个颜色" : "每一对自动换一个颜色"));
+    state.cps.length > 0
+      ? state.cps.length + " 对 · 每一对一个颜色，颜色不限量、不会重复"
+      : "每一对自动换一个颜色，颜色不限量、不会重复"));
   host.appendChild(head);
   if (state.cps.length === 0) {
     host.appendChild(el("p", "cp-empty",
@@ -709,11 +748,9 @@ function completePairing(otherKey) {
   if (exists) {
     state.notice = first.name + " 和 " + personName(otherKey) + " 已经是一对啦";
   } else {
-    var used = {};
-    state.cps.forEach(function (pair) { used[pair.c % CP_COLORS.length] = true; });
-    var colorIndex = 0;
-    while (colorIndex < CP_COLORS.length && used[colorIndex]) colorIndex += 1;
-    if (colorIndex >= CP_COLORS.length) colorIndex = state.cps.length % CP_COLORS.length;
+    /* 颜色不限量：挑一个没被现存配对占用的编号，第13对起自动生成新颜色，
+       删除过某一对时复用空编号，也不会和现存的对撞色 */
+    var colorIndex = nextCpColorIndex(state.cps);
     state.cps.push({ a: first.key, b: otherKey, c: colorIndex });
     saveStore();
     state.notice = "♥ " + first.name + " × " + personName(otherKey) +
@@ -1102,7 +1139,7 @@ function renderPicker() {
   pairBtn.addEventListener("click", function () { startPairing(person); });
   cpBox.appendChild(pairBtn);
   cpBox.appendChild(el("p", "hint2",
-    "点完再去名单里点另一个人，跨战队、跨联赛都可以；每一对自动换一个颜色，两个人都是这一对的颜色、带红色小爱心。"));
+    "点完再去名单里点另一个人，跨战队、跨联赛都可以；每一对自动换一个颜色，两个人都是这一对的颜色、带红色小爱心。颜色不限量，磕再多对也不会重复。"));
   sheet.appendChild(cpBox);
 
   overlay.appendChild(sheet);
@@ -1566,10 +1603,10 @@ function generateLeagueImage(league) {
           ctx.fillText("我的CP", innerX + 52, cursorY + 38);
           ctx.fillStyle = IMG_COLORS.dim;
           ctx.font = "500 32px " + IMG_FONT;
-          ctx.fillText(leaguePairs.length + " 对 · 每一对一个颜色", innerX + 52 + 170, cursorY + 36);
+          ctx.fillText(leaguePairs.length + " 对 · 每一对一个颜色、不会重复", innerX + 52 + 170, cursorY + 36);
           cursorY += 64;
           leaguePairs.forEach(function (pair) {
-            var color = CP_COLORS[pair.c % CP_COLORS.length];
+            var color = cpColor(pair.c);
             var pa = PERSON_BY_KEY[pair.a], pb = PERSON_BY_KEY[pair.b];
             var pairText = pa.name + "（" + pa.team + "） × " + pb.name + "（" + pb.team + "）";
             var pairFont = 36;
