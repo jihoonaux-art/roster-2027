@@ -214,7 +214,7 @@
       <div class="totals" id="totals" aria-label="标记统计"></div>
     </div>
     <div class="tabs" role="tablist" aria-label="联赛切换" id="tabs"></div>
-    <input class="search" id="search" type="search" aria-label="搜索人名或俱乐部" placeholder="搜人名 / 俱乐部（四个联赛一起搜）" />
+    <input class="search" id="search" type="search" aria-label="搜索人名或俱乐部" placeholder="搜人名 / 俱乐部（五个联赛一起搜）" />
     <div class="actions">
       <button type="button" class="btn primary" id="open-image">生成横版图片</button>
       <button type="button" class="btn" id="copy-text">复制文字版</button>
@@ -261,6 +261,7 @@
   <footer>
     <p>KPL 18队、K甲 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
     <p>PEL 21队为转会期进行中的现注册阵容（按 2026刺激杯大名单与 12月26日挂牌公示交叉核实，试训/青训不计，挂牌选手认证前仍在原队）；2027春季赛最终名单 1月13日认证后更新。PEL 部分战队主教练未官宣，标「未公布」。</p>
+    <p>IVL 10队为 2026秋季赛名单，2027夏季赛新名单公布后更新；只列主教练和监管者 / 求生者选手。</p>
     <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片是横版属性图，下方会附上CP、友情向列表和备注。合集图只算主担、副担和雷区，CP自己写在CP备注里。</p>
     <div class="foot-actions" id="foot-actions"></div>
   </footer>
@@ -272,14 +273,16 @@
 
 <script>
 "use strict";
-/* 2027大名单快照：KPL 18队 + K甲 11队（春季赛）+ VCT CN 12队（Kickoff）+ PEL 21队（转会期现阵容，1月13日认证后更新），
-   只含主教练与选手；KPL/K甲按位置分组，VCT CN 不分位置、选手一列。
+/* 2027大名单快照：KPL 18队 + K甲 11队（春季赛）+ VCT CN 12队（Kickoff）+ PEL 21队（转会期现阵容，1月13日认证后更新）
+   + IVL 10队（2026秋季赛名单，2027夏季赛新名单公布后更新），
+   只含主教练与选手；KPL/K甲按位置分组，VCT CN/PEL 不分位置、选手一列，IVL 分监管者 / 求生者。
    完全独立的单文件页面：数据、样式、脚本全部内嵌，不联网也能用；
    标记保存在访问者自己浏览器的 localStorage 里，打开时是干净的、没有预置标记。 */
 var LANE_POSITIONS = ["对抗路", "打野", "中路", "发育路", "游走"];
-var LEAGUES = ["kpl", "kjia", "vctcn", "pel"];
-var LEAGUE_LABEL = { kpl: "KPL", kjia: "K甲", vctcn: "VCT CN", pel: "PEL" };
+var LEAGUES = ["kpl", "kjia", "vctcn", "pel", "ivl"];
+var LEAGUE_LABEL = { kpl: "KPL", kjia: "K甲", vctcn: "VCT CN", pel: "PEL", ivl: "IVL" };
 function positionsFor(team) {
+  if (team.league === "ivl") return ["监管者", "求生者"];
   return (team.league === "vctcn" || team.league === "pel") ? ["选手"] : LANE_POSITIONS;
 }
 
@@ -345,7 +348,17 @@ var TEAMS = [
   { league:"pel", name:"南京LTG", coach:"未公布", lanes:[["安颜","磊仔","凌儿","Remember","魏无羡"]] },
   { league:"pel", name:"广东ACT", coach:"Maps", lanes:[["DGZ","殇璃","心意","叶柒"]] },
   { league:"pel", name:"上海RW", coach:"未公布", lanes:[["黑马","混沌","旧爱","玖宝","梓熙"]] },
-  { league:"pel", name:"江苏VS", coach:"VS熊", lanes:[["阿清","昊昊","LoongSkr","木艮","小帅","星酱"]] }
+  { league:"pel", name:"江苏VS", coach:"VS熊", lanes:[["阿清","昊昊","LoongSkr","木艮","小帅","星酱"]] },
+  { league:"ivl", name:"ACT", coach:"Lzx", lanes:[["zz9","moonlight"],["xen","Stop","xy","Arkice","Gougou"]] },
+  { league:"ivl", name:"ASC", coach:"Long", lanes:[["Tear"],["XingH","FoxNai","winter","0c0","Clear","weather"]] },
+  { league:"ivl", name:"DOU5", coach:"Yan", lanes:[["YuZ","Qiu"],["Xmiao5","unicorn","Chen","Moming","Frost"]] },
+  { league:"ivl", name:"FPX.ZQ", coach:"TY", lanes:[["DongX","Qx"],["SanS","YiHua","stian","lin","Yuan"]] },
+  { league:"ivl", name:"成都GG", coach:"BH", lanes:[["yy","YuM"],["kucao","18","ppxia","Eleven","TKing"]] },
+  { league:"ivl", name:"GR", coach:"SuperQ", lanes:[["Jin","mhxm"],["Czai","ac","citie","heart","Bye","Ziro"]] },
+  { league:"ivl", name:"MRC", coach:"HengH", lanes:[["BaiLu"],["XiaoD","HuaC","Nanako","XiaoX","koting","Red","J1ang"]] },
+  { league:"ivl", name:"TE溯", coach:"Yoze", lanes:[["ppei","Nokino"],["Maom","Libao","Drop","Lconfid","time"]] },
+  { league:"ivl", name:"北京WBG", coach:"Ysir", lanes:[["N1e","NonSept"],["Persica","Huiyi","Guoker","Jelly","ppz"]] },
+  { league:"ivl", name:"成都Wolves", coach:"CraZy", lanes:[["CyanX","ChoAi"],["naiyu","XMX","lemon","tian","Clover","Lking"]] }
 ];
 
 function personKey(league, team, position, name) {
@@ -927,7 +940,8 @@ function render() {
     { id: "kjia", label: "K甲", teams: "11队" },
     { id: "vctcn", label: "VCT CN", teams: "12队" },
     { id: "pel", label: "PEL", teams: "21队" },
-    { id: "all", label: "全部", teams: "62队" }
+    { id: "ivl", label: "IVL", teams: "10队" },
+    { id: "all", label: "全部", teams: "72队" }
   ].forEach(function (item) {
     var btn = el("button", "tab", item.label);
     btn.type = "button";
@@ -998,6 +1012,9 @@ function render() {
   host.textContent = "";
   if (state.tab === "pel" && !isSearching) {
     host.appendChild(el("p", "notice", "PEL 转会期进行中：这里是现注册阵容，2027春季赛最终名单 1月13日认证后更新；主教练标「未公布」的是还没官宣。"));
+  }
+  if (state.tab === "ivl" && !isSearching) {
+    host.appendChild(el("p", "notice", "IVL 是 2026秋季赛名单，2027夏季赛新名单公布后更新。"));
   }
   var rows = visibleTeams();
   if (rows.length === 0) {
@@ -1132,7 +1149,8 @@ function buildCopyText() {
     kpl: "【2027 KPL春季赛大名单】",
     kjia: "【2027 K甲春季赛大名单】",
     vctcn: "【2027 VCT CN Kickoff大名单】",
-    pel: "【PEL 现阵容 · 转会期进行中，2027春季赛最终名单1月13日认证后更新】"
+    pel: "【PEL 现阵容 · 转会期进行中，2027春季赛最终名单1月13日认证后更新】",
+    ivl: "【IVL 2026秋季赛大名单 · 2027夏季赛新名单公布后更新】"
   };
   var lines = [];
   LEAGUES.forEach(function (league) {
@@ -1536,13 +1554,13 @@ function generateLeagueImage(league) {
       ctx.fillStyle = IMG_COLORS.bg;
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = IMG_COLORS.star;
-      var rand = seededRandom({ kpl: 2027, kjia: 2028, vctcn: 2029, pel: 2031 }[league]);
+      var rand = seededRandom({ kpl: 2027, kjia: 2028, vctcn: 2029, pel: 2031, ivl: 2033 }[league]);
       for (var s = 0; s < 110; s += 1) drawStar(ctx, rand() * W, rand() * H, 9 + rand() * 18);
 
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = IMG_COLORS.accent;
       ctx.font = "700 42px " + IMG_FONT;
-      ctx.fillText(league === "vctcn" ? "2027 Kickoff" : league === "pel" ? "转会期进行中 · 1月13日认证后更新" : "2027 春季赛", margin, 84);
+      ctx.fillText(league === "vctcn" ? "2027 Kickoff" : league === "pel" ? "转会期进行中 · 1月13日认证后更新" : league === "ivl" ? "2026 秋季赛 · 2027夏季赛新名单公布后更新" : "2027 春季赛", margin, 84);
       ctx.fillStyle = IMG_COLORS.text;
       ctx.font = "800 118px " + IMG_FONT;
       ctx.fillText(leagueName + " 属性图", margin, 212);
@@ -1865,6 +1883,8 @@ function generateLeagueImage(league) {
             ? "名单仅供参考，具体以官方公布为准 · XLG 第五人未公布 · TYLOO 主教练 pipsoN 为媒体报道"
             : league === "pel"
               ? "转会期进行中，现注册阵容 · 2027春季赛最终名单1月13日认证后更新 · 教练未公布为未官宣"
+              : league === "ivl"
+                ? "2026秋季赛名单 · 2027夏季赛新名单公布后更新 · 名单仅供参考，具体以官方公布为准"
               : "名单仅供参考，具体以官方公布为准",
         margin, H - 40
       );
@@ -2248,7 +2268,8 @@ function renderImageSheet() {
     { id: "kjia", label: "K甲 一张" },
     { id: "vctcn", label: "VCT CN 一张" },
     { id: "pel", label: "PEL 一张" },
-    { id: "all", label: "全部 · 四张" },
+    { id: "ivl", label: "IVL 一张" },
+    { id: "all", label: "全部 · 五张" },
     { id: "summary", label: "主担/副担+雷区 合集" }
   ].forEach(function (item) {
     var btn = el("button", "scope", item.label);
