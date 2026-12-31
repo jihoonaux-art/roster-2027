@@ -315,7 +315,7 @@
     <p>KPL 18队、KGL 11队为 2027春季赛官方大名单，VCT CN 12队为 2027 Kickoff 名单，都只列主教练和选手；SYG 打野秋屿是 12月30日官宣加入的，官方长图里还没有，这里补上了。XLG 第五人截至 12月30日未官宣；TYLOO 主教练 pipsoN 为媒体报道、尚未官宣。</p>
     <p>PEL 21队为转会期进行中的现注册阵容（按 2026刺激杯大名单与 12月26日挂牌公示交叉核实，试训/青训不计，挂牌选手认证前仍在原队）；2027春季赛最终名单 1月13日认证后更新。PEL 部分战队主教练未官宣，标「未公布」。</p>
     <p>IVL 10队为 2026秋季赛名单，2027夏季赛新名单公布后更新；只列主教练和监管者 / 求生者选手。</p>
-    <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。合集图把主担、副担、雷区的人和磕CP、友情向配对都收在一张图里，CP备注和雷点备注也附在图下方。</p>
+    <p>标记、CP配对、友情向配对和备注都保存在你自己这台设备的浏览器里，刷新不会丢；生成的图片每个联赛一张，战队两列卡片排布；图下方会附上色卡图例、CP、友情向列表和备注。竞属合集图把主担、副担、雷区的人和磕CP、友情向配对都收在一张图里，CP备注和雷点备注也附在图下方。</p>
     <div class="foot-actions" id="foot-actions"></div>
   </footer>
 </main>
@@ -1495,7 +1495,7 @@ document.addEventListener("keydown", function (event) {
 "use strict";
 /* 属性图（中间版）：不要超宽横图，也不要第一版那种一条超长图。
    每个联赛就生成一张图、不拆分：宽约 1600px，战队两列卡片排布、选手胶囊自动换行，
-   高度随队数增长，行高紧凑；手机打开不用放大就能看清。合集图也是一张。
+   高度随队数增长，行高紧凑；手机打开不用放大就能看清。竞属合集图也是一张。
    图例、CP / 友情向列表和备注都在图下方。配色与页面第一版一致
    （奶白底、白卡、深色标题、藏青点缀），纯本地 Canvas 绘制。 */
 var IMG_COLORS = {
@@ -2088,13 +2088,13 @@ function generateLeagueImages(league) {
   });
 }
 
-/* 合集图：一张图收齐——所有赛事里主担 / 副担 / 雷区的人（两列战队卡片），
+/* 竞属合集图：一张图收齐——所有赛事里主担 / 副担 / 雷区的人（两列战队卡片），
    加上全部磕CP配对、友情向配对（每一对按自己的颜色 + ♥/🍺 呈现，
    列出两人名字和所属联赛 / 战队），下方再附 CP备注 / 雷点备注。
-   只标了磕CP / 友情向但还没组对的人也进合集（粉色♥ / 清爽色🍺胶囊）；
+   只标了磕CP / 友情向但还没组对的人也进竞属合集（粉色♥ / 清爽色🍺胶囊）；
    已经组对的人不再叠加单独的磕CP / 友情向色段，免得和配对颜色分不清，
    配对本身在下方列表里完整呈现。其他标记（好感、友担、厌粉、微雷、
-   菜了嘴、爱过、✓、✕）不进合集。一个人同时有几个合集标记时多色分段。
+   菜了嘴、爱过、✓、✕）不进竞属合集。一个人同时有几个竞属合集标记时多色分段。
    按 LEAGUES 遍历，以后新增联赛自动包含。 */
 function generateSummaryImages() {
   var SUMMARY_MARKS = ["zhudan", "fudan", "kecp", "youqing", "leiqu"];
@@ -2174,13 +2174,13 @@ function generateSummaryImages() {
         ctx.font = "500 34px " + IMG_FONT;
         ctx.textAlign = "center";
         ctx.fillText("还没有标主担、副担、雷区，也没有组CP或友情向", x + IMG_CONTENT_W / 2, y + 84);
-        ctx.fillText("标好或组好之后再来生成合集图", x + IMG_CONTENT_W / 2, y + 134);
+        ctx.fillText("标好或组好之后再来生成竞属合集图", x + IMG_CONTENT_W / 2, y + 134);
         ctx.textAlign = "left";
       }
     });
   }
 
-  /* 全部CP配对 + 全部友情向配对 + CP备注 / 雷点备注，都附在同一张合集图下方 */
+  /* 全部CP配对 + 全部友情向配对 + CP备注 / 雷点备注，都附在同一张竞属合集图下方 */
   var sections = [
     { kind: "cp", title: "我的CP", pairs: state.cps },
     { kind: "friend", title: "我的友情向", pairs: state.friends }
@@ -2196,13 +2196,13 @@ function generateSummaryImages() {
   return renderImagePages({
     league: "summary",
     seed: 2030,
-    kicker: "所有赛事 · 喜欢和雷合集",
-    title: "主担 · 副担 + 雷区 + CP",
-    titleBase: "主担副担+雷区+CP合集图",
-    saveLabel: "合集",
-    filenameBase: "2027主担副担雷区CP合集",
+    kicker: "所有赛事 · 含主担、副担、雷区、磕CP、友情向",
+    title: "竞属合集",
+    titleBase: "竞属合集图",
+    saveLabel: "竞属合集",
+    filenameBase: "2027竞属合集",
     countsText: countsParts.join(" · "),
-    footerText: "主担、副担、雷区 + 磕CP、友情向配对 · 名单仅供参考",
+    footerText: "竞属合集 · 含主担、副担、雷区、磕CP、友情向 · 名单仅供参考",
     units: units,
     legendItems: SUMMARY_MARKS.map(function (mark) { return MARK_BY_STATE[mark]; }),
     legendCounts: counts,
@@ -2239,7 +2239,7 @@ function renderImageSheet() {
   var head = el("div", "sheet-head");
   var titleBox = el("div");
   titleBox.appendChild(el("h2", null, "生成图片"));
-  titleBox.appendChild(el("p", "hint", "每个联赛就一张图：战队两列卡片排布，宽度约1600px，手机打开不用放大就能看清，队多的联赛图会长一些。色卡图例、CP、友情向列表和备注都在图下方。合集图把所有赛事里主担、副担、雷区的人，加上磕CP、友情向配对和备注，收成一张"));
+  titleBox.appendChild(el("p", "hint", "每个联赛就一张图：战队两列卡片排布，宽度约1600px，手机打开不用放大就能看清，队多的联赛图会长一些。色卡图例、CP、友情向列表和备注都在图下方。竞属合集图把所有赛事里主担、副担、雷区的人，加上磕CP、友情向配对和备注，收成一张"));
   head.appendChild(titleBox);
   var close = el("button", "close-btn", "关闭");
   close.type = "button";
@@ -2256,7 +2256,7 @@ function renderImageSheet() {
     { id: "pel", label: "PEL" },
     { id: "ivl", label: "IVL" },
     { id: "all", label: "全部联赛" },
-    { id: "summary", label: "主担/副担+雷区+CP 合集" }
+    { id: "summary", label: "竞属合集" }
   ].forEach(function (item) {
     var btn = el("button", "scope", item.label);
     btn.type = "button";
