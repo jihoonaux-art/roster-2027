@@ -232,12 +232,14 @@
   .gen-btn:disabled{opacity:.5}
   .err{margin-top:.75rem;border-radius:.75rem;background:var(--cross-bg);padding:.625rem 1rem;font-size:.875rem;color:var(--cross)}
   figure.gen{margin:1.25rem 0 0}
-  figure.gen img{width:100%;border-radius:.75rem;border:1px solid var(--border);display:block}
+  figure.gen img{width:100%;border-radius:.75rem;border:1px solid var(--border);display:block;-webkit-touch-callout:default}
   figure.gen figcaption{margin-top:.5rem;font-size:.75rem;color:var(--dim)}
   .gen-actions{margin-top:.625rem;display:flex;gap:.5rem}
   .gen-actions a,.gen-actions button{flex:1;display:flex;min-height:2.75rem;align-items:center;justify-content:center;border-radius:999px;padding:0 1rem;font-size:.875rem;font-weight:600;text-decoration:none}
   .gen-actions a{background:var(--text);color:var(--bg)}
   .gen-actions button{background:var(--surface-alt);color:var(--text)}
+  .save-hint{margin:.625rem 0 0;border-radius:.75rem;background:var(--surface-alt);padding:.625rem 1rem;font-size:.8125rem;line-height:1.6;color:var(--text)}
+  .save-hint.flash{box-shadow:inset 0 0 0 2px var(--accent)}
 
   @media (min-width:640px){
     .thead,.trow{grid-template-columns:170px 1fr 120px;padding-left:1.25rem;padding-right:1.25rem}
@@ -2411,6 +2413,12 @@ var imageState = {
   authorMode: "new", previousAuthor: "", authorDraft: "", authorDraftTouched: false
 };
 
+/* 微信内置浏览器会拦截下载链接，点保存会弹「保存图片到手机失败」；
+   检测到微信时拦下保存点击，改提示长按图片保存或去浏览器打开。
+   其他浏览器保持原来的下载行为。 */
+var IS_WECHAT = /MicroMessenger/i.test(navigator.userAgent || "");
+var WECHAT_SAVE_HINT = "微信里点保存会失败，长按图片选「保存图片」，或点右上角「···」在浏览器打开再保存";
+
 /* 这次生成图上要显示的填表人：按面板里选的模式取，不用昵称或新ID还没填时为空 */
 function effectiveAuthor() {
   if (!imageState.open) return (state.author || "").trim();
@@ -2565,7 +2573,9 @@ function renderImageSheet() {
     img.alt = image.title + "预览，含当前全部标记颜色";
     figure.appendChild(img);
     figure.appendChild(el("figcaption", null,
-      image.title + " · " + image.width + "×" + image.height + " · 手机上也可以长按图片保存"));
+      image.title + " · " + image.width + "×" + image.height));
+    figure.appendChild(el("p", "save-hint",
+      "长按上面的图片，选「保存图片」就能存到手机"));
     var actions = el("div", "gen-actions");
     var save = el("a", null, "保存" + (image.saveLabel || LEAGUE_LABEL[image.league] || "") + "图片");
     save.href = image.url;
@@ -2576,6 +2586,21 @@ function renderImageSheet() {
     share.addEventListener("click", function () { shareImage(image); });
     actions.appendChild(share);
     figure.appendChild(actions);
+    if (IS_WECHAT) {
+      var wechatHint = el("p", "save-hint", WECHAT_SAVE_HINT);
+      wechatHint.setAttribute("aria-live", "polite");
+      figure.appendChild(wechatHint);
+      /* 微信里不触发会被拦截的下载，点保存时把提示亮出来 */
+      save.addEventListener("click", function (event) {
+        event.preventDefault();
+        wechatHint.classList.add("flash");
+        wechatHint.scrollIntoView({
+          block: "nearest",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+        });
+        window.setTimeout(function () { wechatHint.classList.remove("flash"); }, 1600);
+      });
+    }
     card.appendChild(figure);
   });
 
